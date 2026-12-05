@@ -88,6 +88,7 @@ import {
   getStudioImageObjectPosition,
 } from "@/utils/thumbnail-studio/image-object-position";
 import type { ThumbnailCanvasPreset } from "@/utils/thumbnail-studio/document-factory";
+import { isThumbnailStudioInputMultiline } from "@/utils/thumbnail-studio/input-multiline";
 import { StudioDateFormatControls } from "@/components/studio/inspector/studio-binding-format-controls";
 import {
   createStudioShapeFillGradient,
@@ -625,22 +626,46 @@ export const buildThumbnailInspectorSections = ({
                   {selectedBoundInput.type === "text" ? (
                     <label className="grid min-w-0 gap-1.5 text-[11px] font-semibold text-[var(--fg2)]">
                       <span>Placeholder</span>
-                      <input
-                        className="h-8 min-w-0 rounded-lg border border-[var(--field-border)] bg-[var(--field)] px-2 text-xs font-medium text-[var(--fg)] outline-none focus:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
-                        disabled={isLocked || !onUpdateInput}
-                        placeholder="텍스트를 입력해주세요"
-                        value={selectedBoundInput.placeholder ?? ""}
-                        onChange={(event) =>
-                          onUpdateInput?.(selectedBoundInput.id, (current) =>
-                            current.type === "text"
-                              ? {
-                                  ...current,
-                                  placeholder: event.currentTarget.value,
-                                }
-                              : current,
-                          )
-                        }
-                      />
+                      {isThumbnailStudioInputMultiline(
+                        document,
+                        selectedBoundInput,
+                      ) ? (
+                        // 줄바꿈을 보존하는 입력이면 placeholder도 Enter로 줄을 넘길 수 있어야 한다.
+                        <textarea
+                          className="min-h-16 min-w-0 resize-y rounded-lg border border-[var(--field-border)] bg-[var(--field)] px-2 py-1.5 text-xs font-medium leading-5 text-[var(--fg)] outline-none focus:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={isLocked || !onUpdateInput}
+                          placeholder="텍스트를 입력해주세요"
+                          rows={2}
+                          value={selectedBoundInput.placeholder ?? ""}
+                          onChange={(event) =>
+                            onUpdateInput?.(selectedBoundInput.id, (current) =>
+                              current.type === "text"
+                                ? {
+                                    ...current,
+                                    placeholder: event.currentTarget.value,
+                                  }
+                                : current,
+                            )
+                          }
+                        />
+                      ) : (
+                        <input
+                          className="h-8 min-w-0 rounded-lg border border-[var(--field-border)] bg-[var(--field)] px-2 text-xs font-medium text-[var(--fg)] outline-none focus:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={isLocked || !onUpdateInput}
+                          placeholder="텍스트를 입력해주세요"
+                          value={selectedBoundInput.placeholder ?? ""}
+                          onChange={(event) =>
+                            onUpdateInput?.(selectedBoundInput.id, (current) =>
+                              current.type === "text"
+                                ? {
+                                    ...current,
+                                    placeholder: event.currentTarget.value,
+                                  }
+                                : current,
+                            )
+                          }
+                        />
+                      )}
                     </label>
                   ) : null}
                 </div>
