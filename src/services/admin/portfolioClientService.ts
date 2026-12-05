@@ -9,6 +9,10 @@ import type {
   DeletePortfolioResponse,
 } from "@/types/portfolio";
 import { validatePortfolioUploadFiles } from "@/lib/portfolio-upload";
+import {
+  convertPortfolioImagesToWebp,
+  convertPortfolioThumbnailToWebp,
+} from "@/utils/portfolio-image-webp";
 
 interface PresignPortfolioUploadResponse {
   uploads: {
@@ -250,9 +254,14 @@ export class AdminPortfolioService {
       throw new Error("최소 1개 이상의 이미지가 필요합니다.");
     }
 
+    // 목록 카드용 썸네일은 가로 960px WebP, 상세 이미지는 원래 크기 WebP로 올린다.
+    const [thumbnailFile, imageFiles] = await Promise.all([
+      convertPortfolioThumbnailToWebp(data.thumbnail),
+      convertPortfolioImagesToWebp(data.images),
+    ]);
     const uploadedFiles = await this.uploadPortfolioFiles([
-      data.thumbnail,
-      ...data.images,
+      thumbnailFile,
+      ...imageFiles,
     ]);
     const [thumbnailUpload, ...imageUploads] = uploadedFiles;
 
@@ -304,7 +313,9 @@ export class AdminPortfolioService {
 
     try {
       const [thumbnailUpload] = data.thumbnail
-        ? await this.uploadPortfolioFiles([data.thumbnail])
+        ? await this.uploadPortfolioFiles([
+            await convertPortfolioThumbnailToWebp(data.thumbnail),
+          ])
         : [];
 
       if (thumbnailUpload) {
@@ -312,7 +323,9 @@ export class AdminPortfolioService {
       }
 
       const newImageUploads = data.newImages?.length
-        ? await this.uploadPortfolioFiles(data.newImages)
+        ? await this.uploadPortfolioFiles(
+            await convertPortfolioImagesToWebp(data.newImages)
+          )
         : [];
       uploadedFiles.push(...newImageUploads);
 
