@@ -42,6 +42,7 @@ import {
   getThumbnailStudioInputGroups,
   getThumbnailStudioInputGroupId,
 } from "@/utils/thumbnail-studio/input-order";
+import { isThumbnailStudioInputMultiline } from "@/utils/thumbnail-studio/input-multiline";
 import {
   getStudioImageInputPolicy,
   normalizeStudioImageInputPolicy,
@@ -535,20 +536,39 @@ export function ThumbnailInputPanel({
                           />
                         </ThumbnailInputLabel>
                         <ThumbnailInputLabel label="Placeholder">
-                          <input
-                            className={INPUT_FIELD_CLASS}
-                            value={input.placeholder ?? ""}
-                            onChange={(event) =>
-                              onUpdate(input.id, (current) =>
-                                current.type === "text"
-                                  ? {
-                                      ...current,
-                                      placeholder: event.currentTarget.value,
-                                    }
-                                  : current,
-                              )
-                            }
-                          />
+                          {isThumbnailStudioInputMultiline(document, input) ? (
+                            // 줄바꿈을 보존하는 입력이면 placeholder도 Enter로 줄을 넘길 수 있어야 한다.
+                            <textarea
+                              className={INPUT_TEXTAREA_CLASS}
+                              rows={2}
+                              value={input.placeholder ?? ""}
+                              onChange={(event) =>
+                                onUpdate(input.id, (current) =>
+                                  current.type === "text"
+                                    ? {
+                                        ...current,
+                                        placeholder: event.currentTarget.value,
+                                      }
+                                    : current,
+                                )
+                              }
+                            />
+                          ) : (
+                            <input
+                              className={INPUT_FIELD_CLASS}
+                              value={input.placeholder ?? ""}
+                              onChange={(event) =>
+                                onUpdate(input.id, (current) =>
+                                  current.type === "text"
+                                    ? {
+                                        ...current,
+                                        placeholder: event.currentTarget.value,
+                                      }
+                                    : current,
+                                )
+                              }
+                            />
+                          )}
                         </ThumbnailInputLabel>
                         <ThumbnailInputLabel label="Max length">
                           <input
@@ -844,7 +864,8 @@ export function ThumbnailInputPanel({
                               </option>
                             ))}
                           </select>
-                        ) : input.type === "text" && input.multiline ? (
+                        ) : input.type === "text" &&
+                          isThumbnailStudioInputMultiline(document, input) ? (
                           <textarea
                             className={INPUT_TEXTAREA_CLASS}
                             placeholder={input.placeholder}
