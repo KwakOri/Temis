@@ -7,10 +7,12 @@ import { ThumbnailRuntimeShell } from "./thumbnail-runtime-shell";
 
 interface ThumbnailRuntimeClientProps {
   templateId: string;
+  backHref?: string;
 }
 
 export function ThumbnailRuntimeClient({
   templateId,
+  backHref = "/my-page",
 }: ThumbnailRuntimeClientProps) {
   const { data, error, isError, isLoading, refetch } =
     useThumbnailStudioRuntime(templateId);
@@ -23,7 +25,7 @@ export function ThumbnailRuntimeClient({
     return (
       <StudioRuntimeStateScreen
         actionLabel="다시 시도"
-        backHref="/my-page"
+        backHref={backHref}
         message={
           error instanceof Error
             ? error.message
@@ -37,6 +39,7 @@ export function ThumbnailRuntimeClient({
 
   return (
     <ThumbnailRuntimeShell
+      backHref={backHref}
       document={data.document}
       initialRuntimeValues={data.runtimeValues}
       revisionNo={data.revisionNo}
