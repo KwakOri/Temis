@@ -9,16 +9,22 @@ interface CategoryChipProps {
   onClick?: () => void;
 }
 
-const Title = () => {
+const Title = ({ onClick }: { onClick?: () => void }) => {
   return (
-    <p
-      style={{
-        fontFamily: "Paperlogy",
-      }}
-      className="w-32 lg:w-60 text-left text-2xl lg:text-[40px] font-semibold text-[#1B1612]"
-    >
-      TEMIS
-    </p>
+    <div className="w-32 lg:w-60 text-left">
+      <Link
+        href="/"
+        onClick={onClick}
+        draggable={false}
+        aria-label="메인으로"
+        style={{
+          fontFamily: "Paperlogy",
+        }}
+        className="inline-block select-none [-webkit-user-drag:none] text-2xl lg:text-[40px] font-semibold text-[#1B1612]"
+      >
+        TEMIS
+      </Link>
+    </div>
   );
 };
 
@@ -128,7 +134,7 @@ const NavBar = () => {
     <div className="sticky top-0 w-full bg-[#F3E9E7] z-50 shadow-sm lg:bg-transparent lg:shadow-none">
       <div className="max-w-[1440px] w-full mx-auto flex flex-col items-center">
         <div className="w-full h-20 lg:h-28 px-4 lg:px-9 flex justify-between items-center">
-          <Title />
+          <Title onClick={closeMenu} />
           <CategoryBar onLinkClick={closeMenu} />
           <OptionBar onLinkClick={closeMenu} />
 
