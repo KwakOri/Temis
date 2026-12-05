@@ -1,4 +1,8 @@
-import { requireAuth } from "@/lib/auth/middleware";
+import { optionalAuth, requireAuth } from "@/lib/auth/middleware";
+import {
+  EVENT_GUEST_STORAGE_OWNER_ID,
+  isEventFreeThumbnail,
+} from "@/lib/event-thumbnails";
 import { readJsonBodyWithLimit } from "@/lib/http/read-json-body-with-limit";
 import { TemplateService } from "@/lib/templates";
 import {
@@ -33,6 +37,42 @@ type AuthorizedContext = {
   templateName: string;
   templateKind: "timetable" | "thumbnail";
 };
+
+type EventGuestContext = {
+  templateName: string;
+  templateKind: "thumbnail";
+  storageOwnerId: string;
+};
+
+/**
+ * 이벤트로 열어 둔 썸네일 템플릿(lib/event-thumbnails.ts)의 읽기 전용 GET.
+ * 로그인·구매 권한 없이 열리고, 썸네일 runtime 값은 브라우저에만 남으므로 서버에 쓰는 일이 없다.
+ * 로그인한 사용자는 기존 이미지 저장소를 그대로 쓰도록 user id를 storage owner로 준다.
+ */
+async function authorizeEventGuest(
+  request: NextRequest,
+  templateId: string,
+): Promise<EventGuestContext | NextResponse> {
+  const template = await getTemplateStudioTemplate(templateId);
+  if (
+    !template ||
+    template.status !== "published" ||
+    template.templateKind !== "thumbnail"
+  ) {
+    return NextResponse.json({ error: "Template not found" }, { status: 404 });
+  }
+
+  const { user } = await optionalAuth(request);
+  const userId = user ? Number(user.userId) : NaN;
+
+  return {
+    templateName: template.name,
+    templateKind: "thumbnail",
+    storageOwnerId: Number.isFinite(userId)
+      ? String(userId)
+      : EVENT_GUEST_STORAGE_OWNER_ID,
+  };
+}
 
 /**
  * Shared gate for both GET and PUT: login -> common entitlement (template_access /
@@ -83,8 +123,17 @@ export async function GET(
   const { id: templateId } = await params;
 
   try {
-    const auth = await authorize(request, templateId);
+    const requestedKind = request.nextUrl.searchParams.get("kind");
+    const isEventGuestRequest =
+      requestedKind === "thumbnail" &&
+      UUID_REGEX.test(templateId) &&
+      isEventFreeThumbnail(templateId);
+    const auth = isEventGuestRequest
+      ? await authorizeEventGuest(request, templateId)
+      : await authorize(request, templateId);
     if (auth instanceof NextResponse) return auth;
+    const storageOwnerId =
+      "storageOwnerId" in auth ? auth.storageOwnerId : String(auth.userId);
 
     const documentRecord = await getTemplateStudioCurrentDocument(templateId);
     if (!documentRecord) {
@@ -94,7 +143,6 @@ export async function GET(
       );
     }
 
-    const requestedKind = request.nextUrl.searchParams.get("kind");
     if (
       requestedKind &&
       requestedKind !== "thumbnail" &&
@@ -158,12 +206,13 @@ export async function GET(
         ),
         baseRevisionNo: documentRecord.publishedRevisionNo,
         hasSavedState: false,
-        storageOwnerId: String(auth.userId),
+        storageOwnerId,
       });
     }
-    const state = isThumbnailRuntime
-      ? null
-      : await getTemplateStudioUserState(templateId, auth.userId);
+    const state =
+      isThumbnailRuntime || !("userId" in auth)
+        ? null
+        : await getTemplateStudioUserState(templateId, auth.userId);
     const reconciled = isThumbnailRuntime
       ? {
           runtimeValues: createStudioInitialRuntimeValues(
@@ -197,7 +246,7 @@ export async function GET(
     runtimeValues = stripped.values;
     shouldPersist = shouldPersist || stripped.changed;
 
-    if (shouldPersist && state && !isThumbnailRuntime) {
+    if (shouldPersist && state && !isThumbnailRuntime && "userId" in auth) {
       const saved = await saveTemplateStudioUserState({
         templateId,
         userId: auth.userId,
@@ -220,7 +269,7 @@ export async function GET(
       baseRevisionNo: reconciled.baseRevisionNo,
       hasSavedState: Boolean(state),
       // Stable identity for this browser's local (IndexedDB) runtime image storage.
-      storageOwnerId: String(auth.userId),
+      storageOwnerId,
     });
   } catch (error) {
     console.error("Template Studio runtime fetch error:", error);

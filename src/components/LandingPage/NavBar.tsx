@@ -24,7 +24,7 @@ const Title = () => {
 
 const categories = [
   { href: "/shop", label: "SHOP" },
-  { href: "/portfolio", label: "PROTFOLIO" },
+  { href: "/portfolio", label: "PORTFOLIO" },
   { href: "/event", label: "EVENT" },
   { href: "/work-schedule", label: "PROGRESS" },
 ];
