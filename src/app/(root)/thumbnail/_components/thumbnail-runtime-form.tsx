@@ -38,6 +38,7 @@ import {
   getThumbnailStudioInputDefinitions,
 } from "@/utils/thumbnail-studio/input-order";
 import { getStudioImageInputPolicy } from "@/utils/thumbnail-studio/image-input-policy";
+import { isThumbnailStudioInputMultiline } from "@/utils/thumbnail-studio/input-multiline";
 import { StudioRuntimeFormShell } from "@/components/studio/runtime/studio-runtime-form-shell";
 import { StudioRuntimeActionButton } from "@/components/studio/runtime/ui/studio-runtime-action-button";
 import { StudioRuntimeCard } from "@/components/studio/runtime/ui/studio-runtime-card";
@@ -557,7 +558,11 @@ export function ThumbnailRuntimeForm({
       }
       return (
         <StudioRuntimeField
-          control={input.multiline ? "textarea" : "input"}
+          control={
+            isThumbnailStudioInputMultiline(document, input)
+              ? "textarea"
+              : "input"
+          }
           description={input.presentation?.helpText ?? input.description}
           error={errorMessage}
           label={input.label}
