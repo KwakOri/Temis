@@ -379,6 +379,17 @@ assert.equal(
   "18:30",
   "24-hour time formatting must omit half-day text.",
 );
+assert.equal(
+  resolveStudioBuiltinFieldValue(
+    document,
+    withTime,
+    "entry.time",
+    { dayId, entryIndex: 0 },
+    { timeFormat: "meridiem", timeAmText: "아침", timePmText: "오후" },
+  ),
+  "오후",
+  "AM/PM-only time formatting must show only the half-day text.",
+);
 
 const withGuerrilla = setStudioTimetableEntryGuerrilla(
   document,
@@ -395,6 +406,17 @@ assert.equal(
   }),
   "게릴라",
   "The renderer-facing time field must show the guerrilla label while enabled.",
+);
+assert.equal(
+  resolveStudioBuiltinFieldValue(
+    document,
+    withGuerrilla,
+    "entry.time",
+    { dayId, entryIndex: 0 },
+    { timeFormat: "meridiem" },
+  ),
+  "",
+  "An AM/PM-only slot must stay empty for a guerrilla entry.",
 );
 assert.equal(
   resolveStudioBuiltinFieldValue(document, withTime, "entry.time", {

@@ -3,7 +3,7 @@
  * Supports both 12-hour (half) and 24-hour (full) time formats
  */
 
-export type TimeFormat = "half" | "full";
+export type TimeFormat = "half" | "full" | "meridiem";
 
 export interface TimeHalfTextOptions {
   am?: string;
@@ -13,7 +13,8 @@ export interface TimeHalfTextOptions {
 /**
  * Formats time string according to specified format
  * @param time - Time string in "HH:MM" format (24-hour)
- * @param format - 'half' for 12-hour with AM/PM, 'full' for 24-hour
+ * @param format - 'half' for 12-hour with AM/PM, 'full' for 24-hour,
+ *   'meridiem' for the AM/PM text alone
  * @param padZero - Whether to pad single digit hours with leading zero (default: true)
  * @returns Formatted time string
  */
@@ -49,6 +50,8 @@ export function formatTime(
   const amPm = (
     isAfternoon ? (halfText.pm ?? "PM") : (halfText.am ?? "AM")
   ).trim();
+  if (format === "meridiem") return amPm;
+
   const formattedHour = padZero
     ? displayHour.toString().padStart(2, "0")
     : displayHour.toString();

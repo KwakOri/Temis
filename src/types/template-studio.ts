@@ -35,7 +35,7 @@ export type StudioDayLabelFormat =
   | "koreanShort"
   | "custom";
 
-export type StudioTimeFormat = "half" | "full";
+export type StudioTimeFormat = "half" | "full" | "meridiem";
 
 /**
  * 제품과 문서 도메인 종류.

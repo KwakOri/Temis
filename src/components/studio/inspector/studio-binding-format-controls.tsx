@@ -247,7 +247,7 @@ function TimeFormatDraft({
             ))}
           </select>
         </label>
-        {draft.format === "half" ? (
+        {draft.format === "half" || draft.format === "meridiem" ? (
           <div className="grid grid-cols-2 gap-3">
             <StudioTextField
               label="AM Text"
