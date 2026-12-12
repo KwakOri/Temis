@@ -323,6 +323,7 @@ export const STUDIO_TIME_FORMAT_OPTIONS: Array<{
 }> = [
   { value: "full", label: "24-hour · 09:00" },
   { value: "half", label: "12-hour · AM 09:00" },
+  { value: "meridiem", label: "AM/PM only · AM" },
 ];
 
 export const STUDIO_TIME_DEFAULT_FORMAT: StudioTimeFormat = "full";
@@ -331,7 +332,8 @@ export const STUDIO_TIME_DEFAULT_PM_TEXT = "PM";
 
 export const normalizeStudioTimeFormat = (
   value: StudioTimeFormat | null | undefined,
-): StudioTimeFormat => (value === "half" ? "half" : STUDIO_TIME_DEFAULT_FORMAT);
+): StudioTimeFormat =>
+  value === "half" || value === "meridiem" ? value : STUDIO_TIME_DEFAULT_FORMAT;
 
 export const normalizeStudioTimeText = (
   value: string | null | undefined,
@@ -592,11 +594,14 @@ export const resolveStudioBuiltinFieldValue = (
   if (fieldId === "entry.sub_title")
     return entry?.subTitle ?? "서브타이틀 적는 곳";
   if (fieldId === "entry.time") {
-    if (entry?.isGuerrilla) return "게릴라";
+    const timeFormat = normalizeStudioTimeFormat(options.timeFormat);
+    // A guerrilla stream has no hour, so an AM/PM-only slot stays empty
+    // instead of repeating the "게릴라" label next to the time slot.
+    if (entry?.isGuerrilla) return timeFormat === "meridiem" ? "" : "게릴라";
 
     return formatTime(
       entry?.time ?? "09:00",
-      normalizeStudioTimeFormat(options.timeFormat),
+      timeFormat,
       true,
       {
         am: normalizeStudioTimeText(

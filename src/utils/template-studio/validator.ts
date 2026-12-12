@@ -400,7 +400,8 @@ const validateBuiltinFieldFormatting = (
   if (
     binding.timeFormat !== undefined &&
     binding.timeFormat !== "half" &&
-    binding.timeFormat !== "full"
+    binding.timeFormat !== "full" &&
+    binding.timeFormat !== "meridiem"
   ) {
     diagnostics.push(
       createDiagnostic(
