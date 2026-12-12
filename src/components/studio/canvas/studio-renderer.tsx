@@ -325,7 +325,6 @@ export function StudioRenderer({
               text={text}
               typography={{
                 ...getStudioTextTypography(style),
-                letterSpacing: 0,
                 lineHeight: style.lineHeight ?? 1.08,
               }}
             />

@@ -3,7 +3,10 @@ import { createTimetableGraphFixture } from "./helpers/studio-timetable-fixture"
 import type { StudioTimetableGraphRecipe } from "../src/utils/template-studio/timetable-graph-commands";
 import type { StudioTimetableGraphNode } from "../src/types/studio-timetable-graph";
 import { normalizeStudioTimetableDateBinding } from "../src/utils/template-studio/timetable-bindings";
-import { StudioTextTypographyControls } from "../src/components/studio/inspector/studio-text-typography-controls";
+import {
+  getStudioLetterSpacingPx,
+  StudioTextTypographyControls,
+} from "../src/components/studio/inspector/studio-text-typography-controls";
 /**
  * 시간표 객체 인스펙터 컨트롤의 기준선 가드.
  *
@@ -44,6 +47,10 @@ import {
   createInitialStudioRuntimeValues,
 } from "../src/utils/template-studio/sample-document";
 import { StudioTimetablePreview } from "../src/app/(root)/template-studio/_components/studio-timetable-preview";
+import { createStudioInitialRuntimeValues } from "../src/utils/template-studio/input-values";
+import { getStudioNodeDefinition } from "../src/utils/template-studio/node-definitions";
+import { createStudioTimetableGraphDocument } from "../src/utils/template-studio/timetable-graph-document";
+import { StudioRenderer } from "../src/components/studio/canvas/studio-renderer";
 
 const nativeControlProps = (object: StudioTimetableCompositionObject) => {
   const fixture = createTimetableNodeFixture(object);
@@ -292,6 +299,19 @@ assert.ok(
   typographyMarkup.includes("<span>Line Height</span>"),
   "줄 높이를 편집한다.",
 );
+assert.ok(
+  typographyMarkup.includes("<span>Letter Spacing</span>"),
+  "자간을 편집한다.",
+);
+assert.equal(getStudioLetterSpacingPx({}), 0, "자간이 없으면 0으로 보인다.");
+assert.equal(getStudioLetterSpacingPx({ letterSpacing: -2 }), -2);
+assert.equal(getStudioLetterSpacingPx({ letterSpacing: "3px" }), 3);
+assert.equal(
+  getStudioLetterSpacingPx({ letterSpacing: "-0.1em", fontSize: 66 }),
+  -6.6,
+  "em 자간은 글자 크기를 곱한 px로 보인다.",
+);
+assert.equal(getStudioLetterSpacingPx({ letterSpacing: "normal" }), 0);
 assert.ok(
   !typographyMarkup.includes("Line Breaks"),
   "고정 크기 텍스트에는 줄바꿈 선택이 없다.",
@@ -619,6 +639,38 @@ for (const fieldId of [
       "Week Dates의 단일 날짜 바인딩도 기간 전용 렌더를 우회한다.",
     );
   }
+}
+
+// --- 자간은 크기가 맞춰지는 글자 칸(카드 안 flexibleText)에도 들어간다 ---
+{
+  const spacing = createStudioTimetableGraphDocument();
+  spacing.styles.spacingStyle = {
+    ...getStudioNodeDefinition("flexibleText").createDefaultStyle(),
+    letterSpacing: 7,
+  };
+  spacing.graph.nodes.spacingText = {
+    id: "spacingText",
+    label: "Spacing Text",
+    type: "flexibleText",
+    parentId: null,
+    childIds: [],
+    styleId: "spacingStyle",
+    binding: { kind: "staticText", value: "Spacing" },
+  };
+  spacing.graph.rootNodeIds.push("spacingText");
+  const spacingMarkup = renderToStaticMarkup(
+    <StudioRenderer
+      document={spacing}
+      runtimeValues={createStudioInitialRuntimeValues(spacing)}
+      rootNodeIds={["spacingText"]}
+    />,
+  );
+  const textElement = spacingMarkup.match(/<p[^>]*>Spacing<\/p>/)?.[0] ?? "";
+  assert.ok(textElement, "flexibleText 글자 요소를 찾는다.");
+  assert.ok(
+    textElement.includes("letter-spacing:7px"),
+    "flexibleText 글자 요소도 스타일의 자간을 그대로 쓴다.",
+  );
 }
 
 console.log("Studio timetable object control baseline checks passed.");
