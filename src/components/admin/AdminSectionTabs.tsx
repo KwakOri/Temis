@@ -2,7 +2,7 @@
 
 import { cva } from "class-variance-authority";
 
-const tabStyle = cva(
+export const adminSectionTabStyle = cva(
   "rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
   {
     variants: {
@@ -42,7 +42,7 @@ export default function AdminSectionTabs<T extends string>({
           role="tab"
           tabIndex={value === item.value ? 0 : -1}
           type="button"
-          className={tabStyle({ active: value === item.value })}
+          className={adminSectionTabStyle({ active: value === item.value })}
           onClick={() => onChange(item.value)}
           onKeyDown={(event) => {
             const next =

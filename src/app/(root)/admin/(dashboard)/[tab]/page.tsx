@@ -8,6 +8,7 @@ import EmailTemplatePreview from "@/components/admin/EmailTemplatePreview";
 import PortfolioManagement from "@/components/admin/PortfolioManagement";
 import PurchaseManagement from "@/components/admin/PurchaseManagement";
 import RoyaltySettlementManagement from "@/components/admin/RoyaltySettlementManagement";
+import SalesManagement from "@/components/admin/SalesManagement";
 import SalesStatsManagement from "@/components/admin/SalesStatsManagement";
 import SettingsManagement from "@/components/admin/SettingsManagement";
 import TeamManagement from "@/components/admin/TeamManagement";
@@ -47,19 +48,41 @@ export default function AdminTabPage() {
     case "customOrders":
       return <CustomOrderManagement />;
     case "purchases":
-      return <PurchaseManagement />;
+      return (
+        <SalesManagement section="purchases">
+          <PurchaseManagement />
+        </SalesManagement>
+      );
     case "salesStats":
-      return <SalesStatsManagement />;
+      return (
+        <SalesManagement section="salesStats">
+          <SalesStatsManagement />
+        </SalesManagement>
+      );
     case "settlements":
-      return <RoyaltySettlementManagement />;
+      return (
+        <SalesManagement section="settlements">
+          <RoyaltySettlementManagement />
+        </SalesManagement>
+      );
     case "templates":
-      return <LegacyManagement initialSection="templates" />;
+      return (
+        <StudioTemplateManagement
+          initialSection="timetable"
+          initialEngine="legacy"
+        />
+      );
     case "studioTemplates":
       return <StudioTemplateManagement />;
     case "artists":
       return <ArtistManagement />;
     case "thumbnails":
-      return <LegacyManagement initialSection="thumbnails" />;
+      return (
+        <StudioTemplateManagement
+          initialSection="thumbnail"
+          initialEngine="legacy"
+        />
+      );
     case "portfolios":
       return <PortfolioManagement />;
     case "access":
@@ -67,13 +90,18 @@ export default function AdminTabPage() {
     case "users":
       return <UserManagement />;
     case "teams":
-      return <LegacyManagement initialSection="teams" />;
+      return <TeamManagement />;
     case "teamTemplates":
-      return <LegacyManagement initialSection="teamTemplates" />;
+      return (
+        <StudioTemplateManagement
+          initialSection="team"
+          initialEngine="legacy"
+        />
+      );
     case "legacy":
       return <LegacyManagement />;
     case "studioTeams":
-      return <TeamManagement scope="studio" />;
+      return <TeamManagement />;
     case "emailPreview":
       return <EmailTemplatePreview />;
     case "settings":

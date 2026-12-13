@@ -1,6 +1,7 @@
 "use client";
 
 import AdminTabHeader from "@/components/admin/AdminTabHeader";
+import LegacyChip from "@/components/admin/LegacyChip";
 import {
   useAdminTeamTemplates,
   useAdminTeams,
@@ -182,8 +183,9 @@ export default function TeamTemplateManagement() {
   return (
     <div className="space-y-4 sm:space-y-6">
       <AdminTabHeader
-        title="팀 템플릿 관리"
-        description="팀 시간표 템플릿을 조회하고 관리하세요"
+        title="팀 시간표 템플릿"
+        description="레거시 팀 시간표 템플릿을 조회하고 관리하세요"
+        legacy
         icon={FileText}
       >
         <div className="bg-quaternary px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg border">
@@ -234,7 +236,8 @@ export default function TeamTemplateManagement() {
                   <tr key={template.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div>
-                        <div className="text-sm font-medium text-gray-900">
+                        <div className="flex items-center gap-2 text-sm font-medium text-gray-900">
+                          <LegacyChip />
                           {template.name}
                         </div>
                         {template.descriptions && (
@@ -350,7 +353,8 @@ export default function TeamTemplateManagement() {
                 <div className="space-y-3">
                   {/* 템플릿 이름 */}
                   <div>
-                    <div className="text-sm font-medium text-gray-900">
+                    <div className="flex items-center gap-2 text-sm font-medium text-gray-900">
+                      <LegacyChip />
                       {template.name}
                     </div>
                     {template.descriptions && (

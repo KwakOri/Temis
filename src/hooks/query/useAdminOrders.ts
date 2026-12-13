@@ -112,6 +112,60 @@ export const useCompleteThumbnailCustomOrder = () => {
   });
 };
 
+export const useAdminCustomOrderTemplateAccess = (orderId: string) => {
+  return useQuery({
+    queryKey: queryKeys.admin.customOrderTemplateAccess(orderId),
+    queryFn: () => AdminOrderService.getCustomOrderTemplateAccess(orderId),
+    staleTime: 30 * 1000,
+  });
+};
+
+const useInvalidateCustomOrderTemplateAccess = () => {
+  const queryClient = useQueryClient();
+  return (orderId: string, userId: number) => {
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.admin.customOrderTemplateAccess(orderId),
+    });
+    queryClient.invalidateQueries({ queryKey: queryKeys.user.templates() });
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.shop.userAccess(String(userId)),
+    });
+  };
+};
+
+export const useGrantCustomOrderTemplateAccess = () => {
+  const invalidate = useInvalidateCustomOrderTemplateAccess();
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      templateId,
+    }: {
+      orderId: string;
+      templateId: string;
+    }) => AdminOrderService.grantCustomOrderTemplateAccess(orderId, templateId),
+    onSuccess: (result, { orderId }) => {
+      invalidate(orderId, result.access.user_id);
+    },
+  });
+};
+
+export const useRevokeCustomOrderTemplateAccess = () => {
+  const invalidate = useInvalidateCustomOrderTemplateAccess();
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      templateId,
+    }: {
+      orderId: string;
+      templateId: string;
+      userId: number;
+    }) => AdminOrderService.revokeCustomOrderTemplateAccess(orderId, templateId),
+    onSuccess: (_result, { orderId, userId }) => {
+      invalidate(orderId, userId);
+    },
+  });
+};
+
 export const useRevokeThumbnailOrderTemplateGrant = () => {
   const queryClient = useQueryClient();
 

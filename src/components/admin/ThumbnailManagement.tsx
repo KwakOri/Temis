@@ -6,6 +6,7 @@ import {
   useRenameAdminThumbnail,
 } from "@/hooks/query/useAdminThumbnails";
 import AdminTabHeader from "@/components/admin/AdminTabHeader";
+import LegacyChip from "@/components/admin/LegacyChip";
 import { AdminThumbnailService } from "@/services/admin/thumbnailService";
 import type { Thumbnail } from "@/types/admin";
 import { ExternalLink, Image, Loader2, Pencil, Plus, X } from "lucide-react";
@@ -232,8 +233,9 @@ export default function ThumbnailManagement() {
   return (
     <div className="space-y-4 sm:space-y-6">
       <AdminTabHeader
-        title="썸네일 관리"
-        description="전체 썸네일을 조회하고 관리하세요"
+        title="썸네일 템플릿"
+        description="레거시 썸네일을 조회하고 관리하세요"
+        legacy
         icon={Image}
       >
         <div className="bg-quaternary px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg border">
@@ -415,7 +417,8 @@ export default function ThumbnailManagement() {
                   <tr key={thumbnail.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div>
-                        <div className="text-sm font-medium text-gray-900">
+                        <div className="flex items-center gap-2 text-sm font-medium text-gray-900">
+                          <LegacyChip />
                           {thumbnail.name}
                         </div>
                         <button

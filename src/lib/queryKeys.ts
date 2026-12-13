@@ -131,6 +131,8 @@ export const queryKeys = {
       params
         ? ([...queryKeys.admin.customOrdersRoot(), params] as const)
         : queryKeys.admin.customOrdersRoot(),
+    customOrderTemplateAccess: (orderId: string) =>
+      [...queryKeys.admin.customOrdersRoot(), "templateAccess", orderId] as const,
     thumbnailOrdersRoot: () =>
       [...queryKeys.admin.all, "thumbnailOrders"] as const,
     thumbnailOrders: (params?: GetCustomOrdersParams) =>
@@ -148,6 +150,20 @@ export const queryKeys = {
     ) => [...queryKeys.admin.calendarRoot(type), startDate, endDate] as const,
     purchaseRequests: () =>
       [...queryKeys.admin.all, "purchaseRequests"] as const,
+    purchaseRequestPage: (
+      status: "pending" | "processed",
+      limit: number,
+      offset: number,
+    ) =>
+      [
+        ...queryKeys.admin.purchaseRequests(),
+        "page",
+        status,
+        limit,
+        offset,
+      ] as const,
+    pendingPurchaseCount: () =>
+      [...queryKeys.admin.purchaseRequests(), "pendingCount"] as const,
     workSchedule: () => [...queryKeys.admin.all, "workSchedule"] as const,
     files: (fileIds: string[]) =>
       [...queryKeys.admin.all, "files", fileIds] as const,

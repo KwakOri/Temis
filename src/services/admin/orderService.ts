@@ -1,3 +1,8 @@
+import type {
+  GrantTimetableOrderTemplateAccessResponse,
+  RevokeTimetableOrderTemplateAccessResponse,
+  TimetableOrderTemplateAccessResponse,
+} from "@/types/customTimetableOrderAccess";
 import {
   CustomOrder,
   GetCalendarResponse,
@@ -170,6 +175,55 @@ export class AdminOrderService {
     const result = await response.json();
     if (!response.ok) {
       throw new Error(result.error || "썸네일 권한 회수에 실패했습니다.");
+    }
+    return result;
+  }
+
+  static async getCustomOrderTemplateAccess(
+    orderId: string,
+  ): Promise<TimetableOrderTemplateAccessResponse> {
+    const response = await fetch(
+      `${this.baseUrl}/custom-orders/${orderId}/template-access`,
+    );
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(
+        result.error || "시간표 템플릿 권한을 불러오지 못했습니다.",
+      );
+    }
+    return result;
+  }
+
+  static async grantCustomOrderTemplateAccess(
+    orderId: string,
+    templateId: string,
+  ): Promise<GrantTimetableOrderTemplateAccessResponse> {
+    const response = await fetch(
+      `${this.baseUrl}/custom-orders/${orderId}/template-access`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ templateId }),
+      },
+    );
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || "시간표 템플릿 권한 부여에 실패했습니다.");
+    }
+    return result;
+  }
+
+  static async revokeCustomOrderTemplateAccess(
+    orderId: string,
+    templateId: string,
+  ): Promise<RevokeTimetableOrderTemplateAccessResponse> {
+    const response = await fetch(
+      `${this.baseUrl}/custom-orders/${orderId}/template-access?templateId=${encodeURIComponent(templateId)}`,
+      { method: "DELETE" },
+    );
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || "시간표 템플릿 권한 회수에 실패했습니다.");
     }
     return result;
   }
