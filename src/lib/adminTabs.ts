@@ -83,18 +83,29 @@ export const getAdminTabIdFromQuery = (
   return null;
 };
 
-export const LEGACY_ADMIN_TAB_IDS: readonly AdminTabId[] = [
+// 사이드바 「템플릿 관리」 아래로 모인 탭(에디터·레거시 템플릿, 레거시 에셋).
+export const TEMPLATE_ADMIN_TAB_IDS: readonly AdminTabId[] = [
+  "studioTemplates",
+  "templateStudio",
+  "teamTimetableStudio",
+  "thumbnailStudio",
   "legacy",
   "templates",
   "thumbnails",
   "teamTemplates",
   "legacyTemplateAssets",
-  "teams",
 ];
 
-export const STUDIO_TEMPLATE_ADMIN_TAB_IDS: readonly AdminTabId[] = [
-  "studioTemplates",
-  "templateStudio",
-  "teamTimetableStudio",
-  "thumbnailStudio",
+// 사이드바 「팀 관리」 아래로 모인 탭(레거시 팀·에디터 팀).
+export const TEAM_ADMIN_TAB_IDS: readonly AdminTabId[] = [
+  "teams",
+  "studioTeams",
+];
+
+// 사이드바 「판매 관리」 아래로 모인 탭.
+export const SALES_ADMIN_TAB_IDS: readonly AdminTabId[] = [
+  "purchases",
+  "templateHub",
+  "salesStats",
+  "settlements",
 ];

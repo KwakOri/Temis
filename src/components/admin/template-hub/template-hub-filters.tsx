@@ -6,7 +6,8 @@ import type {
   TemplateCategory,
 } from "@/types/template-hub";
 import { Search, X } from "lucide-react";
-import { cva } from "class-variance-authority";
+import { adminSectionTabStyle } from "@/components/admin/AdminSectionTabs";
+import EngineFilterChips from "@/components/admin/EngineFilterChips";
 
 export type TemplateHubFilterState = {
   search: string;
@@ -19,29 +20,29 @@ export type TemplateHubFilterState = {
 
 export const DEFAULT_FILTERS: TemplateHubFilterState = {
   search: "",
-  engine: "studio",
 };
-
-const engineButton = cva(
-  "rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-  {
-    variants: {
-      active: {
-        true: "bg-primary text-white shadow-sm",
-        false: "text-gray-600 hover:bg-white",
-      },
-    },
-  },
-);
 
 const selectClass =
   "rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-gray-400 focus:outline-none";
+
+const CATEGORY_ITEMS = [
+  { value: undefined, label: "전체" },
+  { value: "timetable", label: "시간표" },
+  { value: "team-timetable", label: "팀 시간표" },
+  { value: "thumbnail", label: "썸네일" },
+] as const;
 
 /** `<select>`의 문자열 값과 optional 필터 사이를 오가는 sentinel. */
 const ALL = "__all__";
 
 const toOptional = <T extends string>(value: string): T | undefined =>
   value === ALL ? undefined : (value as T);
+
+const ENGINE_ITEMS = [
+  { value: ALL, label: "전체" },
+  { value: "studio", label: "에디터" },
+  { value: "legacy", label: "레거시" },
+] as const;
 
 type FilterSelectProps<T extends string> = {
   label: string;
@@ -101,55 +102,32 @@ export const TemplateHubFilters = ({
 
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-white p-3 shadow-sm sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          aria-label="템플릿 종류"
-          role="group"
-          className="flex w-fit flex-wrap gap-1 rounded-xl bg-gray-100 p-1"
-        >
-          {(
-            [
-              { value: "timetable", label: "시간표" },
-              { value: "thumbnail", label: "썸네일" },
-              { value: "team-timetable", label: "팀 시간표" },
-              { value: undefined, label: "전체" },
-            ] as const
-          ).map(({ value, label }) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={filters.category === value}
-              className={engineButton({ active: filters.category === value })}
-              onClick={() => patch({ category: value })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div
-          aria-label="템플릿 버전"
-          role="group"
-          className="ml-auto flex w-fit flex-wrap gap-1 rounded-xl bg-gray-100 p-1"
-        >
-          {(
-            [
-              { value: "studio", label: "스튜디오" },
-              { value: "legacy", label: "레거시" },
-              { value: undefined, label: "전체" },
-            ] as const
-          ).map(({ value, label }) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={filters.engine === value}
-              className={engineButton({ active: filters.engine === value })}
-              onClick={() => patch({ engine: value })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      <div
+        aria-label="템플릿 종류"
+        role="group"
+        className="flex flex-wrap gap-2 border-b border-gray-100 pb-3"
+      >
+        {CATEGORY_ITEMS.map(({ value, label }) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={filters.category === value}
+            className={adminSectionTabStyle({
+              active: filters.category === value,
+            })}
+            onClick={() => patch({ category: value })}
+          >
+            {label}
+          </button>
+        ))}
       </div>
+      <EngineFilterChips
+        items={ENGINE_ITEMS}
+        value={filters.engine ?? ALL}
+        onChange={(value) =>
+          patch({ engine: toOptional<TemplateEngine>(value) })
+        }
+      />
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
         <input

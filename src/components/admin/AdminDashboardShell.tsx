@@ -1,23 +1,20 @@
 "use client";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { usePendingPurchaseCount } from "@/hooks/query/useAdminPurchases";
 import {
   AdminTabId,
-  LEGACY_ADMIN_TAB_IDS,
-  STUDIO_TEMPLATE_ADMIN_TAB_IDS,
+  SALES_ADMIN_TAB_IDS,
+  TEAM_ADMIN_TAB_IDS,
+  TEMPLATE_ADMIN_TAB_IDS,
   getAdminPathByTabId,
   getAdminTabIdBySegment,
 } from "@/lib/adminTabs";
 import {
   AlertTriangle,
-  Archive,
   ArrowLeft,
-  BarChart3,
   Briefcase,
   Calendar,
-  CreditCard,
-  HandCoins,
-  LayoutList,
   LayoutTemplate,
   Loader2,
   MailOpen,
@@ -25,6 +22,7 @@ import {
   Palette,
   Settings,
   Shield,
+  ShoppingBag,
   UserCheck,
   UserRound,
   Users,
@@ -36,28 +34,16 @@ import { useState } from "react";
 const defaultTabs = [
   { id: "workCalendar" as AdminTabId, name: "작업 캘린더", icon: Calendar },
   { id: "customOrders" as AdminTabId, name: "맞춤 제작 주문", icon: Palette },
-  { id: "purchases" as AdminTabId, name: "결제 대기", icon: CreditCard },
-  { id: "salesStats" as AdminTabId, name: "매출 통계", icon: BarChart3 },
-  { id: "settlements" as AdminTabId, name: "정산", icon: HandCoins },
+  { id: "purchases" as AdminTabId, name: "판매 관리", icon: ShoppingBag },
   {
     id: "studioTemplates" as AdminTabId,
     name: "템플릿 관리",
     icon: LayoutTemplate,
   },
-  {
-    id: "templateHub" as AdminTabId,
-    name: "템플릿 판매 관리",
-    icon: LayoutList,
-  },
   { id: "artists" as AdminTabId, name: "작가 관리", icon: UserRound },
   { id: "portfolios" as AdminTabId, name: "포트폴리오 관리", icon: Briefcase },
   { id: "users" as AdminTabId, name: "사용자 관리", icon: Users },
-  {
-    id: "studioTeams" as AdminTabId,
-    name: "새 에디터 팀 관리",
-    icon: UserCheck,
-  },
-  { id: "legacy" as AdminTabId, name: "레거시", icon: Archive },
+  { id: "teams" as AdminTabId, name: "팀 관리", icon: UserCheck },
   { id: "emailPreview" as AdminTabId, name: "이메일 미리보기", icon: MailOpen },
   { id: "access" as AdminTabId, name: "접근 권한 관리", icon: Shield },
   { id: "settings" as AdminTabId, name: "설정", icon: Settings },
@@ -78,14 +64,19 @@ export default function AdminDashboardShell({
   const currentSegment = pathname.split("/")[2] || "";
   const currentTab = getAdminTabIdBySegment(currentSegment);
   const activeTab =
-    currentTab && LEGACY_ADMIN_TAB_IDS.includes(currentTab)
-      ? "legacy"
-      : currentTab && STUDIO_TEMPLATE_ADMIN_TAB_IDS.includes(currentTab)
-        ? "studioTemplates"
-        : currentTab;
+    currentTab && TEAM_ADMIN_TAB_IDS.includes(currentTab)
+      ? "teams"
+      : currentTab && SALES_ADMIN_TAB_IDS.includes(currentTab)
+        ? "purchases"
+        : currentTab && TEMPLATE_ADMIN_TAB_IDS.includes(currentTab)
+          ? "studioTemplates"
+          : currentTab;
 
   const isAdmin = user?.isAdmin || false;
   const tabs = defaultTabs;
+  const { data: pendingPurchaseCount = 0 } = usePendingPurchaseCount(isAdmin);
+  const badgeFor = (tabId: AdminTabId) =>
+    tabId === "purchases" ? pendingPurchaseCount : 0;
 
   if (loading) {
     return (
@@ -149,9 +140,19 @@ export default function AdminDashboardShell({
 
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="p-2 rounded-md hover:bg-gray-100 transition-colors"
-              aria-label="메뉴"
+              className="relative p-2 rounded-md hover:bg-gray-100 transition-colors"
+              aria-label={
+                pendingPurchaseCount > 0
+                  ? `메뉴, 결제 대기 ${pendingPurchaseCount}건`
+                  : "메뉴"
+              }
             >
+              {!isMenuOpen && (
+                <CountBadge
+                  count={pendingPurchaseCount}
+                  className="absolute -right-0.5 -top-0.5"
+                />
+              )}
               {isMenuOpen ? (
                 <X className="w-6 h-6 text-gray-700" />
               ) : (
@@ -196,6 +197,7 @@ export default function AdminDashboardShell({
                   >
                     <IconComponent className="w-6 h-6" />
                     <span className="text-base">{tab.name}</span>
+                    <CountBadge count={badgeFor(tab.id)} className="ml-auto" />
                   </button>
                 );
               })}
@@ -232,9 +234,17 @@ export default function AdminDashboardShell({
                           ? "bg-primary text-white shadow-[0_4px_14px_0_rgba(59,130,246,0.4)]"
                           : "text-gray-400 hover:text-gray-700 hover:bg-gray-100/80"
                       }`}
-                      aria-label={tab.name}
+                      aria-label={
+                        badgeFor(tab.id) > 0
+                          ? `${tab.name}, 결제 대기 ${badgeFor(tab.id)}건`
+                          : tab.name
+                      }
                     >
                       <IconComponent className="w-6 h-6 shrink-0" />
+                      <CountBadge
+                        count={badgeFor(tab.id)}
+                        className="absolute left-8 top-2 group-hover:left-auto group-hover:right-3 group-hover:top-1/2 group-hover:-translate-y-1/2"
+                      />
                       <span className="ml-3 font-medium text-sm whitespace-nowrap overflow-hidden opacity-0 w-0 group-hover:opacity-100 group-hover:w-auto transition-all duration-300">
                         {tab.name}
                       </span>
@@ -251,5 +261,24 @@ export default function AdminDashboardShell({
         {children}
       </div>
     </div>
+  );
+}
+
+// 처리할 건수를 빨간 원 숫자로 보여 준다. 0이면 아무것도 그리지 않는다.
+function CountBadge({
+  count,
+  className = "",
+}: {
+  count: number;
+  className?: string;
+}) {
+  if (count <= 0) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-none text-white ring-2 ring-white ${className}`}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }

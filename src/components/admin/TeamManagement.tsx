@@ -1,6 +1,7 @@
 "use client";
 
 import AdminTabHeader from "@/components/admin/AdminTabHeader";
+import LegacyChip from "@/components/admin/LegacyChip";
 import {
   useAddTeamMember,
   useAdminTeamList,
@@ -67,9 +68,8 @@ const TeamManagement = ({ scope = "all" }: { scope?: AdminTeamScope }) => {
   const [usageFilter, setUsageFilter] = useState<AdminTeamUsage | "all">("all");
   // State
   const [activeModal, setActiveModal] = useState<ModalType>(ModalType.NONE);
-  const [selectedTeamSnapshot, setSelectedTeam] = useState<TeamWithMembers | null>(
-    null
-  );
+  const [selectedTeamSnapshot, setSelectedTeam] =
+    useState<TeamWithMembers | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [teamFormData, setTeamFormData] = useState<TeamFormData>({
     name: "",
@@ -91,7 +91,7 @@ const TeamManagement = ({ scope = "all" }: { scope?: AdminTeamScope }) => {
 
   const { data: searchedUsers = [], isLoading: usersLoading } = useUserSearch(
     userSearchQuery,
-    userSearchQuery.length >= 2
+    userSearchQuery.length >= 2,
   );
 
   const createTeamMutation = useCreateTeam();
@@ -103,7 +103,8 @@ const TeamManagement = ({ scope = "all" }: { scope?: AdminTeamScope }) => {
   const toggleTeamActiveMutation = useToggleTeamActive();
 
   const selectedTeam =
-    teams.find((team) => team.id === selectedTeamSnapshot?.id) ?? selectedTeamSnapshot;
+    teams.find((team) => team.id === selectedTeamSnapshot?.id) ??
+    selectedTeamSnapshot;
 
   // Handlers
   const handleCreateTeam = () => {
@@ -245,7 +246,10 @@ const TeamManagement = ({ scope = "all" }: { scope?: AdminTeamScope }) => {
     }
   };
 
-  const handleToggleTeamActive = async (teamId: string, currentStatus: boolean) => {
+  const handleToggleTeamActive = async (
+    teamId: string,
+    currentStatus: boolean,
+  ) => {
     try {
       await toggleTeamActiveMutation.mutateAsync({
         teamId,
@@ -307,7 +311,11 @@ const TeamManagement = ({ scope = "all" }: { scope?: AdminTeamScope }) => {
               ? "새 에디터 팀 관리"
               : "팀 관리"
         }
-        description="팀을 생성하고 팀원을 관리하세요. 혼합 팀과 미연결 팀은 양쪽 목록에 표시됩니다."
+        description={
+          scope === "all"
+            ? "팀을 생성하고 팀원을 관리하세요. 레거시에서만 쓰는 팀에는 레거시 표시가 붙습니다."
+            : "팀을 생성하고 팀원을 관리하세요. 혼합 팀과 미연결 팀은 양쪽 목록에 표시됩니다."
+        }
         icon={UserCheck}
       >
         <button
@@ -319,9 +327,12 @@ const TeamManagement = ({ scope = "all" }: { scope?: AdminTeamScope }) => {
       </AdminTabHeader>
 
       {teamList?.studioConnectionsAvailable === false && (
-        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          새 에디터 팀 연결이 아직 준비되지 않았습니다. 기존 팀·멤버 관리는
-          계속 사용할 수 있으며, 새 에디터 연결에는 DB 업데이트가 필요합니다.
+        <p
+          role="status"
+          className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          새 에디터 팀 연결이 아직 준비되지 않았습니다. 기존 팀·멤버 관리는 계속
+          사용할 수 있으며, 새 에디터 연결에는 DB 업데이트가 필요합니다.
         </p>
       )}
       <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -381,8 +392,14 @@ const TeamManagement = ({ scope = "all" }: { scope?: AdminTeamScope }) => {
             key={team.id}
             className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
           >
-            <div className="mb-3 text-xs font-semibold text-secondary">
-              {team.editorUsage ? usageLabels[team.editorUsage] : "미연결"}
+            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-secondary">
+              {team.editorUsage === "legacy" ? (
+                <LegacyChip />
+              ) : (
+                <span>
+                  {team.editorUsage ? usageLabels[team.editorUsage] : "미연결"}
+                </span>
+              )}
             </div>
             <div className="flex justify-between items-start mb-4">
               <div className="flex items-center space-x-3">
@@ -399,20 +416,24 @@ const TeamManagement = ({ scope = "all" }: { scope?: AdminTeamScope }) => {
               <div className="flex items-center space-x-2">
                 {/* Toggle Switch */}
                 <div className="flex items-center space-x-2">
-                  <span className={`text-xs font-medium ${team.is_active ? 'text-green-600' : 'text-gray-400'}`}>
-                    {team.is_active ? '활성' : '비활성'}
+                  <span
+                    className={`text-xs font-medium ${team.is_active ? "text-green-600" : "text-gray-400"}`}
+                  >
+                    {team.is_active ? "활성" : "비활성"}
                   </span>
                   <button
-                    onClick={() => handleToggleTeamActive(team.id, team.is_active ?? true)}
+                    onClick={() =>
+                      handleToggleTeamActive(team.id, team.is_active ?? true)
+                    }
                     disabled={toggleTeamActiveMutation.isPending}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
-                      team.is_active ? 'bg-green-500' : 'bg-gray-300'
+                      team.is_active ? "bg-green-500" : "bg-gray-300"
                     }`}
                     title={team.is_active ? "팀 비활성화" : "팀 활성화"}
                   >
                     <span
                       className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                        team.is_active ? 'translate-x-6' : 'translate-x-1'
+                        team.is_active ? "translate-x-6" : "translate-x-1"
                       }`}
                     />
                   </button>
@@ -624,181 +645,188 @@ const TeamManagement = ({ scope = "all" }: { scope?: AdminTeamScope }) => {
                 </div>
 
                 {/* Modal Content - Scrollable */}
-                <div className="p-6 overflow-y-auto" style={{ maxHeight: 'calc(90vh - 80px)' }}>
+                <div
+                  className="p-6 overflow-y-auto"
+                  style={{ maxHeight: "calc(90vh - 80px)" }}
+                >
                   {/* Add Member Form */}
                   <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">
-                    새 팀원 추가
-                  </h4>
-                  <div className="space-y-3">
-                    <div className="relative">
-                      <input
-                        type="text"
-                        value={userSearchQuery}
-                        onChange={(e) => setUserSearchQuery(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-                        placeholder="사용자 이름 또는 이메일로 검색..."
-                      />
-                      {userSearchQuery.length >= 2 && (
-                        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-32 overflow-y-auto">
-                          {usersLoading ? (
-                            <div className="px-3 py-2 text-sm text-gray-500">
-                              검색 중...
-                            </div>
-                          ) : searchedUsers.length > 0 ? (
-                            searchedUsers.map((user) => (
-                              <button
-                                key={user.id}
-                                onClick={() => handleUserSelect(user)}
-                                className="w-full px-3 py-2 text-left hover:bg-gray-50 text-sm border-b border-gray-100 last:border-b-0"
-                              >
-                                <div className="font-medium">{user.name}</div>
-                                <div className="text-gray-500">
-                                  {user.email}
-                                </div>
-                              </button>
-                            ))
-                          ) : (
-                            <div className="px-3 py-2 text-sm text-gray-500">
-                              검색 결과가 없습니다
-                            </div>
-                          )}
+                    <h4 className="text-sm font-medium text-gray-700 mb-3">
+                      새 팀원 추가
+                    </h4>
+                    <div className="space-y-3">
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={userSearchQuery}
+                          onChange={(e) => setUserSearchQuery(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                          placeholder="사용자 이름 또는 이메일로 검색..."
+                        />
+                        {userSearchQuery.length >= 2 && (
+                          <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-32 overflow-y-auto">
+                            {usersLoading ? (
+                              <div className="px-3 py-2 text-sm text-gray-500">
+                                검색 중...
+                              </div>
+                            ) : searchedUsers.length > 0 ? (
+                              searchedUsers.map((user) => (
+                                <button
+                                  key={user.id}
+                                  onClick={() => handleUserSelect(user)}
+                                  className="w-full px-3 py-2 text-left hover:bg-gray-50 text-sm border-b border-gray-100 last:border-b-0"
+                                >
+                                  <div className="font-medium">{user.name}</div>
+                                  <div className="text-gray-500">
+                                    {user.email}
+                                  </div>
+                                </button>
+                              ))
+                            ) : (
+                              <div className="px-3 py-2 text-sm text-gray-500">
+                                검색 결과가 없습니다
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {memberFormData.selectedUser && (
+                        <div className="p-2 bg-white border border-gray-200 rounded-lg">
+                          <p className="text-sm font-medium">
+                            {memberFormData.selectedUser.name}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {memberFormData.selectedUser.email}
+                          </p>
                         </div>
                       )}
-                    </div>
-                    {memberFormData.selectedUser && (
-                      <div className="p-2 bg-white border border-gray-200 rounded-lg">
-                        <p className="text-sm font-medium">
-                          {memberFormData.selectedUser.name}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {memberFormData.selectedUser.email}
-                        </p>
+                      <div className="flex items-center space-x-4">
+                        <label className="flex items-center">
+                          <input
+                            type="radio"
+                            name="role"
+                            value={MemberRole.MEMBER}
+                            checked={memberFormData.role === MemberRole.MEMBER}
+                            onChange={(e) =>
+                              setMemberFormData({
+                                ...memberFormData,
+                                role: e.target.value as MemberRole,
+                              })
+                            }
+                            className="mr-2"
+                          />
+                          팀원
+                        </label>
+                        <label className="flex items-center">
+                          <input
+                            type="radio"
+                            name="role"
+                            value={MemberRole.MANAGER}
+                            checked={memberFormData.role === MemberRole.MANAGER}
+                            onChange={(e) =>
+                              setMemberFormData({
+                                ...memberFormData,
+                                role: e.target.value as MemberRole,
+                              })
+                            }
+                            className="mr-2"
+                          />
+                          매니저
+                        </label>
                       </div>
-                    )}
-                    <div className="flex items-center space-x-4">
-                      <label className="flex items-center">
-                        <input
-                          type="radio"
-                          name="role"
-                          value={MemberRole.MEMBER}
-                          checked={memberFormData.role === MemberRole.MEMBER}
-                          onChange={(e) =>
-                            setMemberFormData({
-                              ...memberFormData,
-                              role: e.target.value as MemberRole,
-                            })
-                          }
-                          className="mr-2"
-                        />
-                        팀원
-                      </label>
-                      <label className="flex items-center">
-                        <input
-                          type="radio"
-                          name="role"
-                          value={MemberRole.MANAGER}
-                          checked={memberFormData.role === MemberRole.MANAGER}
-                          onChange={(e) =>
-                            setMemberFormData({
-                              ...memberFormData,
-                              role: e.target.value as MemberRole,
-                            })
-                          }
-                          className="mr-2"
-                        />
-                        매니저
-                      </label>
+                      <button
+                        onClick={handleAddMember}
+                        disabled={
+                          !memberFormData.selectedUser ||
+                          addMemberMutation.isPending
+                        }
+                        className="w-full px-3 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                      >
+                        {addMemberMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            추가 중...
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="h-4 w-4 mr-2" />
+                            팀원 추가
+                          </>
+                        )}
+                      </button>
                     </div>
-                    <button
-                      onClick={handleAddMember}
-                      disabled={
-                        !memberFormData.selectedUser ||
-                        addMemberMutation.isPending
-                      }
-                      className="w-full px-3 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                    >
-                      {addMemberMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          추가 중...
-                        </>
-                      ) : (
-                        <>
-                          <UserPlus className="h-4 w-4 mr-2" />
-                          팀원 추가
-                        </>
-                      )}
-                    </button>
                   </div>
-                </div>
 
-                {/* Current Members */}
-                <div>
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">
-                    현재 팀원
-                  </h4>
-                  {selectedTeam.members && selectedTeam.members.length > 0 ? (
-                    <div className="space-y-2">
-                      {selectedTeam.members.map((member) => (
-                        <div
-                          key={member.id}
-                          className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg"
-                        >
-                          <div className="flex items-center space-x-3 flex-1">
-                            <UserCheck className="h-4 w-4 text-gray-400 flex-shrink-0" />
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-gray-900">
-                                {member.users?.name || "이름 없음"}
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                {member.users?.email || "이메일 없음"}
-                              </p>
-                              <div className="flex items-center gap-1 mt-1">
-                                <span className="text-xs text-gray-400">
-                                  ID: {member.users?.id || member.user_id}
-                                </span>
-                                <button
-                                  onClick={() => handleCopyUserId(member.users?.id || member.user_id)}
-                                  className="p-0.5 text-gray-400 hover:text-gray-600 transition-colors"
-                                  title="User ID 복사"
-                                >
-                                  <Copy className="h-3 w-3" />
-                                </button>
+                  {/* Current Members */}
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-700 mb-3">
+                      현재 팀원
+                    </h4>
+                    {selectedTeam.members && selectedTeam.members.length > 0 ? (
+                      <div className="space-y-2">
+                        {selectedTeam.members.map((member) => (
+                          <div
+                            key={member.id}
+                            className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg"
+                          >
+                            <div className="flex items-center space-x-3 flex-1">
+                              <UserCheck className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-gray-900">
+                                  {member.users?.name || "이름 없음"}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  {member.users?.email || "이메일 없음"}
+                                </p>
+                                <div className="flex items-center gap-1 mt-1">
+                                  <span className="text-xs text-gray-400">
+                                    ID: {member.users?.id || member.user_id}
+                                  </span>
+                                  <button
+                                    onClick={() =>
+                                      handleCopyUserId(
+                                        member.users?.id || member.user_id,
+                                      )
+                                    }
+                                    className="p-0.5 text-gray-400 hover:text-gray-600 transition-colors"
+                                    title="User ID 복사"
+                                  >
+                                    <Copy className="h-3 w-3" />
+                                  </button>
+                                </div>
                               </div>
                             </div>
+                            <div className="flex items-center space-x-2 flex-shrink-0">
+                              <select
+                                value={member.role as string}
+                                onChange={(e) =>
+                                  handleUpdateMemberRole(
+                                    member.id,
+                                    e.target.value,
+                                  )
+                                }
+                                className="text-xs border border-gray-300 rounded px-2 py-1"
+                              >
+                                <option value="member">팀원</option>
+                                <option value="manager">매니저</option>
+                              </select>
+                              <button
+                                onClick={() => handleRemoveMember(member.id)}
+                                className="p-1 text-gray-400 hover:text-red-600 transition-colors"
+                                title="팀원 제거"
+                              >
+                                <UserMinus className="h-4 w-4" />
+                              </button>
+                            </div>
                           </div>
-                          <div className="flex items-center space-x-2 flex-shrink-0">
-                            <select
-                              value={member.role as string}
-                              onChange={(e) =>
-                                handleUpdateMemberRole(
-                                  member.id,
-                                  e.target.value
-                                )
-                              }
-                              className="text-xs border border-gray-300 rounded px-2 py-1"
-                            >
-                              <option value="member">팀원</option>
-                              <option value="manager">매니저</option>
-                            </select>
-                            <button
-                              onClick={() => handleRemoveMember(member.id)}
-                              className="p-1 text-gray-400 hover:text-red-600 transition-colors"
-                              title="팀원 제거"
-                            >
-                              <UserMinus className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-500 text-center py-4">
-                      팀원이 없습니다
-                    </p>
-                  )}
-                </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500 text-center py-4">
+                        팀원이 없습니다
+                      </p>
+                    )}
+                  </div>
                 </div>
               </>
             )}

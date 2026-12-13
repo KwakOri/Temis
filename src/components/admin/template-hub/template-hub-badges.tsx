@@ -1,3 +1,4 @@
+import LegacyChip from "@/components/admin/LegacyChip";
 import { cn } from "@/lib/utils";
 import {
   type TemplateEngine,
@@ -21,19 +22,14 @@ const badge = cva(
       },
     },
     defaultVariants: { tone: "neutral" },
-  }
+  },
 );
 
 type BadgeTone = NonNullable<VariantProps<typeof badge>["tone"]>;
 
-const ENGINE_LABELS: Record<TemplateEngine, string> = {
-  legacy: "레거시",
-  studio: "스튜디오",
-};
-
-export const EngineBadge = ({ engine }: { engine: TemplateEngine }) => (
-  <span className={badge({ tone: "neutral" })}>{ENGINE_LABELS[engine]}</span>
-);
+/** 레거시만 칩으로 표시한다(템플릿 관리와 같은 규칙). */
+export const EngineBadge = ({ engine }: { engine: TemplateEngine }) =>
+  engine === "legacy" ? <LegacyChip /> : null;
 
 const PUBLICATION_LABELS: Record<TemplatePublicationStatus, string> = {
   draft: "초안",
@@ -66,8 +62,14 @@ const SALES_TYPE_LABELS: Record<TemplateSalesType, string> = {
   custom: "맞춤 제작",
 };
 
-export const SalesTypeBadge = ({ salesType }: { salesType: TemplateSalesType }) => (
-  <span className={badge({ tone: salesType === "general" ? "info" : "neutral" })}>
+export const SalesTypeBadge = ({
+  salesType,
+}: {
+  salesType: TemplateSalesType;
+}) => (
+  <span
+    className={badge({ tone: salesType === "general" ? "info" : "neutral" })}
+  >
     {SALES_TYPE_LABELS[salesType]}
   </span>
 );

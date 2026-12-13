@@ -112,7 +112,7 @@ export type CreateTemplatePurchaseRequestData = TablesInsert<"template_purchase_
 export type UpdateTemplatePurchaseRequestData = TablesUpdate<"template_purchase_requests">;
 
 export interface TemplatePurchaseRequestWithRelations extends TemplatePurchaseRequest {
-  template?: Template | null;
+  template?: Pick<Template, 'id' | 'name'> | null;
   template_plan?: TemplatePlan | null;
   user?: Pick<User, 'id' | 'name' | 'email'> | null;
 }

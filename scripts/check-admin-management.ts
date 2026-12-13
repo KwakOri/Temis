@@ -6,8 +6,8 @@ import {
 import {
   getAdminTabIdBySegment,
   getAdminPathByTabId,
-  LEGACY_ADMIN_TAB_IDS,
-  STUDIO_TEMPLATE_ADMIN_TAB_IDS,
+  TEAM_ADMIN_TAB_IDS,
+  TEMPLATE_ADMIN_TAB_IDS,
 } from "../src/lib/adminTabs";
 
 assert.equal(getAdminTeamUsage(false, false), "unconnected");
@@ -39,12 +39,26 @@ for (const tab of [
     getAdminTabIdBySegment(getAdminPathByTabId(tab).split("/")[2]),
     tab,
   );
-  assert.equal(LEGACY_ADMIN_TAB_IDS.includes(tab), true);
+  assert.equal(
+    TEMPLATE_ADMIN_TAB_IDS.includes(tab) || TEAM_ADMIN_TAB_IDS.includes(tab),
+    true,
+  );
 }
+assert.equal(TEAM_ADMIN_TAB_IDS.includes("teams"), true);
+assert.equal(TEAM_ADMIN_TAB_IDS.includes("studioTeams"), true);
+assert.equal(TEMPLATE_ADMIN_TAB_IDS.includes("legacy"), true);
 assert.equal(getAdminPathByTabId("studioTemplates"), "/admin/studio-templates");
-for (const tab of ["studioTemplates", "templateStudio", "thumbnailStudio", "teamTimetableStudio"] as const) {
-  assert.equal(getAdminTabIdBySegment(getAdminPathByTabId(tab).split("/")[2]), tab);
-  assert.equal(STUDIO_TEMPLATE_ADMIN_TAB_IDS.includes(tab), true);
-  assert.equal(LEGACY_ADMIN_TAB_IDS.includes(tab), false);
+for (const tab of [
+  "studioTemplates",
+  "templateStudio",
+  "thumbnailStudio",
+  "teamTimetableStudio",
+] as const) {
+  assert.equal(
+    getAdminTabIdBySegment(getAdminPathByTabId(tab).split("/")[2]),
+    tab,
+  );
+  assert.equal(TEMPLATE_ADMIN_TAB_IDS.includes(tab), true);
+  assert.equal(TEAM_ADMIN_TAB_IDS.includes(tab), false);
 }
 console.log("Admin team classification and navigation checks passed.");

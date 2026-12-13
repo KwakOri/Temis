@@ -1,23 +1,53 @@
 "use client";
 
 import AdminTabHeader from "@/components/admin/AdminTabHeader";
+import { TemplateHubPagination } from "@/components/admin/template-hub/template-hub-pagination";
 import {
-  useAdminPurchaseRequests,
+  useAdminPurchaseRequestPage,
   useApprovePurchaseRequest,
   useRejectPurchaseRequest,
 } from "@/hooks/query/useAdminPurchases";
 import { CreditCard } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+const PAGE_SIZE = 20;
+
+// 목록이 줄어 현재 페이지가 비면(마지막 건을 처리한 경우) 앞 페이지로 돌아간다.
+const clampOffset = (offset: number, total: number | undefined) =>
+  total !== undefined && offset > 0 && offset >= total
+    ? Math.max(0, Math.floor((total - 1) / PAGE_SIZE) * PAGE_SIZE)
+    : offset;
 
 export default function PurchaseManagement() {
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [pendingOffset, setPendingOffset] = useState(0);
+  const [processedOffset, setProcessedOffset] = useState(0);
 
-  // React Query로 데이터 관리
-  const {
-    data: purchaseRequests = [],
-    isLoading: loading,
-    error,
-  } = useAdminPurchaseRequests();
+  const pendingQuery = useAdminPurchaseRequestPage(
+    "pending",
+    PAGE_SIZE,
+    pendingOffset,
+  );
+  const processedQuery = useAdminPurchaseRequestPage(
+    "processed",
+    PAGE_SIZE,
+    processedOffset,
+  );
+
+  const clampedPending = clampOffset(
+    pendingOffset,
+    pendingQuery.data?.total,
+  );
+  useEffect(() => {
+    if (clampedPending !== pendingOffset) setPendingOffset(clampedPending);
+  }, [clampedPending, pendingOffset]);
+
+  const loading = pendingQuery.isLoading || processedQuery.isLoading;
+  const error = pendingQuery.error || processedQuery.error;
+  const pendingRequests = pendingQuery.data?.requests ?? [];
+  const pendingTotal = pendingQuery.data?.total ?? 0;
+  const completedRequests = processedQuery.data?.requests ?? [];
+  const processedTotal = processedQuery.data?.total ?? 0;
 
   const approveMutation = useApprovePurchaseRequest();
   const rejectMutation = useRejectPurchaseRequest();
@@ -84,13 +114,6 @@ export default function PurchaseManagement() {
     );
   }
 
-  const pendingRequests = purchaseRequests.filter(
-    (req) => req.status === "pending"
-  );
-  const completedRequests = purchaseRequests.filter(
-    (req) => req.status !== "pending"
-  );
-
   return (
     <div className="space-y-6">
       <AdminTabHeader
@@ -100,6 +123,11 @@ export default function PurchaseManagement() {
       />
 
       <div className="bg-white shadow rounded-lg">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
+          <h2 className="text-base sm:text-lg font-medium text-gray-900">
+            결제 대기 <span className="text-gray-500">{pendingTotal}건</span>
+          </h2>
+        </div>
 
         {pendingRequests.length === 0 ? (
           <div className="px-6 py-12 text-center">
@@ -289,13 +317,23 @@ export default function PurchaseManagement() {
             </div>
           </>
         )}
+        <div className="border-t border-gray-100 px-4 py-3 empty:hidden sm:px-6">
+          <TemplateHubPagination
+            isFetching={pendingQuery.isFetching}
+            limit={PAGE_SIZE}
+            offset={pendingOffset}
+            total={pendingTotal}
+            onPageChange={setPendingOffset}
+          />
+        </div>
       </div>
 
       {/* 처리 완료된 신청 목록 */}
       <div className="bg-white shadow rounded-lg">
         <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
           <h2 className="text-base sm:text-lg font-medium text-gray-900">
-            처리 완료된 신청
+            처리 완료된 신청{" "}
+            <span className="text-gray-500">{processedTotal}건</span>
           </h2>
         </div>
 
@@ -407,6 +445,15 @@ export default function PurchaseManagement() {
             </div>
           </>
         )}
+        <div className="border-t border-gray-100 px-4 py-3 empty:hidden sm:px-6">
+          <TemplateHubPagination
+            isFetching={processedQuery.isFetching}
+            limit={PAGE_SIZE}
+            offset={processedOffset}
+            total={processedTotal}
+            onPageChange={setProcessedOffset}
+          />
+        </div>
       </div>
     </div>
   );

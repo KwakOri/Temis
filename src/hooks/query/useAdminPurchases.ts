@@ -1,13 +1,37 @@
 import { queryKeys } from "@/lib/queryKeys";
-import { AdminPurchaseService } from "@/services/admin/purchaseService";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  AdminPurchaseService,
+  type PurchaseRequestListStatus,
+} from "@/services/admin/purchaseService";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
-export const useAdminPurchaseRequests = () => {
+export const useAdminPurchaseRequestPage = (
+  status: PurchaseRequestListStatus,
+  limit: number,
+  offset: number,
+) => {
   return useQuery({
-    queryKey: queryKeys.admin.purchaseRequests(),
-    queryFn: () => AdminPurchaseService.getPurchaseRequests(),
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    gcTime: 5 * 60 * 1000, // 5 minutes
+    queryKey: queryKeys.admin.purchaseRequestPage(status, limit, offset),
+    queryFn: () =>
+      AdminPurchaseService.getPurchaseRequestPage({ status, limit, offset }),
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+  });
+};
+
+// 사이드바 「판매 관리」 빨간 숫자. 새 신청을 놓치지 않게 1분마다 다시 센다.
+export const usePendingPurchaseCount = (enabled = true) => {
+  return useQuery({
+    queryKey: queryKeys.admin.pendingPurchaseCount(),
+    queryFn: () => AdminPurchaseService.getPendingPurchaseCount(),
+    enabled,
+    staleTime: 30 * 1000,
+    refetchInterval: 60 * 1000,
   });
 };
 
