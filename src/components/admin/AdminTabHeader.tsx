@@ -1,9 +1,11 @@
+import LegacyChip from "@/components/admin/LegacyChip";
 import { LucideIcon } from "lucide-react";
 
 interface AdminTabHeaderProps {
   title: string;
   description?: string;
   icon?: LucideIcon;
+  legacy?: boolean;
   children?: React.ReactNode;
 }
 
@@ -11,6 +13,7 @@ export default function AdminTabHeader({
   title,
   description,
   icon: Icon,
+  legacy = false,
   children,
 }: AdminTabHeaderProps) {
   return (
@@ -20,9 +23,12 @@ export default function AdminTabHeader({
           <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-dark-gray shrink-0 mt-1" />
         )}
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-dark-gray">
-            {title}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl sm:text-2xl font-bold text-dark-gray">
+              {title}
+            </h2>
+            {legacy ? <LegacyChip /> : null}
+          </div>
           {description && (
             <p className="text-xs sm:text-sm text-dark-gray mt-1">
               {description}

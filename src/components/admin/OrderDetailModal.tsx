@@ -1,5 +1,6 @@
 "use client";
 
+import TimetableOrderTemplateAccessPanel from "@/components/admin/TimetableOrderTemplateAccessPanel";
 import { useAdminCustomOrders } from "@/hooks/query/useAdminOrders";
 import { usePriceOptions } from "@/hooks/query/usePricing";
 import { CustomOrderWithUser, FileData } from "@/types/admin";
@@ -346,6 +347,11 @@ export default function OrderDetailModal({
               <NewFileManager files={order.files} title="주문 첨부파일" />
             </div>
           )}
+
+          {/* 템플릿 권한 (저장 버튼과 별개로 바로 반영) */}
+          <div className="border-t pt-6">
+            <TimetableOrderTemplateAccessPanel orderId={order.id} />
+          </div>
 
           {/* 관리자 작업 영역 */}
           <form onSubmit={handleSubmit} className="border-t pt-6">

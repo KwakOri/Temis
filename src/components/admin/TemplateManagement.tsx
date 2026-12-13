@@ -2,6 +2,7 @@
 
 import { TemplateStudioTemplateInfoDialog } from "@/app/(root)/admin/template-studio/_components/template-studio-template-info-dialog";
 import AdminTabHeader from "@/components/admin/AdminTabHeader";
+import LegacyChip from "@/components/admin/LegacyChip";
 import TemplateSalesTypeControl from "@/components/admin/TemplateSalesTypeControl";
 import {
   useAdminArtists,
@@ -197,9 +198,13 @@ export default function TemplateManagement({ templateEngine }: {
     template: TemplateWithShopTemplateAndPlans
   ) => (
     <div className="flex flex-wrap items-center gap-1">
-      <span className="inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-700">
-        {engineLabels[template.template_engine] ?? template.template_engine}
-      </span>
+      {template.template_engine === "legacy" ? (
+        <LegacyChip />
+      ) : (
+        <span className="inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-700">
+          {engineLabels[template.template_engine] ?? template.template_engine}
+        </span>
+      )}
       <span
         className={`inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-full ${
           statusBadgeStyles[template.status] ?? "bg-gray-100 text-gray-600"
@@ -711,8 +716,13 @@ export default function TemplateManagement({ templateEngine }: {
   return (
     <div className="space-y-4 sm:space-y-6">
       <AdminTabHeader
-        title="템플릿 관리"
-        description="공개/비공개 템플릿을 조회하고 관리하세요"
+        title={templateEngine === "legacy" ? "시간표 템플릿" : "템플릿 관리"}
+        description={
+          templateEngine === "legacy"
+            ? "레거시 시간표 템플릿을 공개/비공개로 나눠 관리하세요"
+            : "공개/비공개 템플릿을 조회하고 관리하세요"
+        }
+        legacy={templateEngine === "legacy"}
         icon={FileText}
       >
         <div className="bg-quaternary px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg border">

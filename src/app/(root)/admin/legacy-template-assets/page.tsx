@@ -1,13 +1,13 @@
 import AdminDashboardShell from "@/components/admin/AdminDashboardShell";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
-import LegacyManagement from "@/components/admin/LegacyManagement";
+import StudioTemplateManagement from "@/components/admin/StudioTemplateManagement";
 export const dynamic = "force-dynamic";
 
 export default function Page() {
   return (
     <ProtectedRoute>
       <AdminDashboardShell>
-        <LegacyManagement initialSection="assets" />
+        <StudioTemplateManagement initialSection="assets" />
       </AdminDashboardShell>
     </ProtectedRoute>
   );

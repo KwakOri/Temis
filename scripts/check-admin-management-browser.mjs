@@ -106,6 +106,16 @@ await page.route(coverUploadUrl, async (route) => {
   return route.fulfill({ status: 200, headers: corsHeaders, body: "" });
 });
 
+const purchaseFixtures = Array.from({ length: 48 }, (_, index) => ({
+  id: `purchase-${index + 1}`,
+  status: index < 45 ? "pending" : index % 2 ? "completed" : "rejected",
+  created_at: new Date(Date.UTC(2026, 11, 12, 12, 0) - index * 60_000).toISOString(),
+  template_id: `template-${index + 1}`,
+  template: { id: `template-${index + 1}`, name: `Fixture purchase ${index + 1}` },
+  depositor_name: `입금자 ${index + 1}`,
+  user: { id: `user-${index + 1}`, name: "Buyer", email: "buyer@example.invalid" },
+  message: null,
+}));
 // Intercept every application API, including mutations; no database is touched.
 await page.route("**/api/**", async (route) => {
   const request = route.request();
@@ -328,6 +338,27 @@ await page.route("**/api/**", async (route) => {
       },
     });
   }
+  if (url.pathname === "/api/admin/purchase-requests") {
+    const status = url.searchParams.get("status");
+    const rows = purchaseFixtures.filter((row) =>
+      status === "pending"
+        ? row.status === "pending"
+        : status === "processed"
+          ? row.status !== "pending"
+          : true,
+    );
+    if (url.searchParams.get("countOnly") === "1")
+      return route.fulfill({ json: { success: true, total: rows.length } });
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const limit = Number(url.searchParams.get("limit") ?? rows.length);
+    return route.fulfill({
+      json: {
+        success: true,
+        requests: rows.slice(offset, offset + limit),
+        total: rows.length,
+      },
+    });
+  }
   if (url.pathname === "/api/admin/legacy-template-assets")
     return route.fulfill({ json: { sets: [] } });
   if (url.pathname === "/api/admin/team-templates")
@@ -465,11 +496,72 @@ try {
   emptyOrders = false;
 
   await page.goto(`${base}/admin/legacy?section=teams`);
-  await page.getByText("legacy fixture team", { exact: true }).waitFor();
+  await page.waitForURL(`${base}/admin/teams`);
+  const sidebar = page.locator("div.hidden.lg\\:block");
   assert.equal(
-    await page.getByText("studio fixture team", { exact: true }).count(),
+    await sidebar.getByRole("button", { name: "레거시", exact: true }).count(),
     0,
   );
+  assert.equal(
+    await sidebar.getByRole("button", { name: "새 에디터 팀 관리" }).count(),
+    0,
+  );
+  await sidebar.getByRole("button", { name: "팀 관리", exact: true }).waitFor();
+  const salesButton = sidebar.getByRole("button", {
+    name: "판매 관리, 결제 대기 45건",
+    exact: true,
+  });
+  await salesButton.waitFor();
+  assert.equal((await salesButton.textContent()).includes("45"), true);
+  for (const name of ["결제 대기", "매출 통계", "정산", "템플릿 판매 관리"]) {
+    assert.equal(
+      await sidebar.getByRole("button", { name, exact: true }).count(),
+      0,
+    );
+  }
+  await page.getByText("legacy fixture team", { exact: true }).waitFor();
+  await page.getByText("studio fixture team", { exact: true }).waitFor();
+  await salesButton.click();
+  await page.waitForURL(`${base}/admin/purchases`);
+  assert.equal(
+    await page
+      .getByRole("tablist", { name: "판매 관리 메뉴" })
+      .getByRole("tab", { name: "결제 대기", exact: true })
+      .getAttribute("aria-selected"),
+    "true",
+  );
+  await page.getByText("전체 45개 중 1–20개", { exact: true }).waitFor();
+  const pendingTable = page.locator("table").first();
+  assert.equal(await pendingTable.locator("tbody tr").count(), 20);
+  await page.screenshot({
+    path: `${output}/purchases-pending.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.getByRole("button", { name: "3", exact: true }).first().click();
+  await page.getByText("전체 45개 중 41–45개", { exact: true }).waitFor();
+  assert.equal(await pendingTable.locator("tbody tr").count(), 5);
+  await page.getByText("Fixture purchase 41", { exact: true }).first().waitFor();
+  assert.ok(
+    requests.some(
+      (entry) =>
+        entry.path === "/api/admin/purchase-requests" &&
+        entry.params.status === "pending" &&
+        entry.params.limit === "20" &&
+        entry.params.offset === "40",
+    ),
+  );
+  assert.ok(
+    !requests.some(
+      (entry) =>
+        entry.path === "/api/admin/purchase-requests" &&
+        entry.params.countOnly !== "1" &&
+        entry.params.limit === undefined,
+    ),
+    "결제 대기 화면은 전체 목록을 한 번에 받지 않는다.",
+  );
+  await page.goto(`${base}/admin/teams`);
+  await page.getByText("legacy fixture team", { exact: true }).waitFor();
   await page.getByText("mixed fixture team", { exact: true }).waitFor();
   await page.getByText("unconnected fixture team", { exact: true }).waitFor();
   studioConnectionsAvailable = false;
@@ -487,17 +579,32 @@ try {
     await page.getByText("legacy fixture team", { exact: true }).count(),
     0,
   );
-  await page.getByRole("tab", { name: "팀 템플릿", exact: true }).click();
+  await page.goto(`${base}/admin/legacy?section=teamTemplates`);
+  await page.waitForURL(/section=team&engine=legacy/);
   await page
-    .getByRole("heading", { name: "팀 템플릿 관리", exact: true })
+    .getByRole("heading", { name: "팀 시간표 템플릿", exact: true })
+    .waitFor();
+  assert.equal(
+    await page
+      .getByRole("heading", { name: "Team Studio", exact: true })
+      .count(),
+    0,
+  );
+  await page.getByRole("button", { name: "전체", exact: true }).click();
+  await page
+    .getByRole("heading", { name: "Team Studio", exact: true })
+    .waitFor();
+  await page
+    .getByRole("heading", { name: "팀 시간표 템플릿", exact: true })
     .waitFor();
   await page.getByRole("tab", { name: "레거시 에셋", exact: true }).click();
   await page
     .getByRole("heading", { name: "레거시 에셋", exact: true })
     .waitFor();
-  await page.getByRole("tab", { name: "썸네일 관리", exact: true }).click();
+  await page.getByRole("tab", { name: "썸네일", exact: true }).click();
+  await page.getByRole("button", { name: "레거시", exact: true }).click();
   await page
-    .getByRole("heading", { name: "썸네일 관리", exact: true })
+    .getByRole("heading", { name: "썸네일 템플릿", exact: true })
     .waitFor();
   await page
     .getByRole("button", { name: "Legacy thumbnail fixture 이름 수정" })
@@ -512,10 +619,7 @@ try {
     .waitFor();
   await page.goto(`${base}/admin/studio-teams`);
   await page.getByText("studio fixture team", { exact: true }).waitFor();
-  assert.equal(
-    await page.getByText("legacy fixture team", { exact: true }).count(),
-    0,
-  );
+  await page.getByText("legacy fixture team", { exact: true }).waitFor();
   await page.getByText("mixed fixture team", { exact: true }).waitFor();
   await page.screenshot({
     path: `${output}/teams-desktop.png`,
@@ -538,7 +642,9 @@ try {
     ["team", "team timetable fixture"],
     ["thumbnail", "thumbnail fixture"],
   ]) {
-    await page.goto(`${base}/admin/studio-templates?section=${section}`);
+    await page.goto(
+      `${base}/admin/studio-templates?section=${section}&engine=studio`,
+    );
     const infoButton = page.getByRole("button", {
       name: `${name} 정보 수정`,
       exact: true,
@@ -618,13 +724,11 @@ try {
       0,
     );
     await infoButton.click();
-    await dialog
-      .getByLabel("대표 이미지 파일")
-      .setInputFiles({
-        name: "bad.gif",
-        mimeType: "image/gif",
-        buffer: Buffer.from("invalid"),
-      });
+    await dialog.getByLabel("대표 이미지 파일").setInputFiles({
+      name: "bad.gif",
+      mimeType: "image/gif",
+      buffer: Buffer.from("invalid"),
+    });
     await dialog.getByRole("alert").filter({ hasText: "10MB 이하" }).waitFor();
     await dialog.getByLabel("대표 이미지 파일").setInputFiles(imageFile);
     assert.equal(
@@ -634,7 +738,11 @@ try {
         .then((src) => src.startsWith("blob:")),
       true,
     );
-    if (section === "thumbnail") await page.screenshot({ path: `${output}/info-modal-desktop.png`, animations: "disabled" });
+    if (section === "thumbnail")
+      await page.screenshot({
+        path: `${output}/info-modal-desktop.png`,
+        animations: "disabled",
+      });
     await dialog.getByRole("button", { name: "저장", exact: true }).click();
     await dialog.waitFor({ state: "hidden" });
     assert.equal(
@@ -760,7 +868,9 @@ try {
       .getByRole("button", { name: `${kind} renamed 정보 수정` })
       .waitFor();
   }
-  await page.goto(`${base}/admin/studio-templates?section=thumbnail`);
+  await page.goto(
+    `${base}/admin/studio-templates?section=thumbnail&engine=studio`,
+  );
   await page
     .getByRole("button", { name: "thumbnail renamed 정보 수정", exact: true })
     .click();
@@ -796,13 +906,16 @@ try {
   assert.equal(studioTemplates[1].name, "thumbnail renamed");
   assert.equal(studioTemplates[1].thumbnailUrl, coverUrl);
   await page.goto(`${base}/admin/templates`);
-  await page.getByRole("tab", { name: "템플릿 관리", exact: true }).waitFor();
+  await page.getByRole("tab", { name: "시간표", exact: true }).waitFor();
   assert.equal(
     await page
-      .getByRole("tab", { name: "템플릿 관리", exact: true })
+      .getByRole("tab", { name: "시간표", exact: true })
       .getAttribute("aria-selected"),
     "true",
   );
+  await page
+    .getByRole("heading", { name: "시간표 템플릿", exact: true })
+    .waitFor();
   assert.ok(
     requests.some(
       (request) =>
@@ -877,7 +990,7 @@ try {
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await page.goto(`${base}/admin/teams`);
-  await page.getByRole("tab", { name: "레거시 팀 관리" }).waitFor();
+  await page.getByRole("heading", { name: "팀 관리", exact: true }).waitFor();
   await page.getByText("legacy fixture team", { exact: true }).waitFor();
   await page.screenshot({
     path: `${output}/legacy-mobile.png`,

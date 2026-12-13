@@ -171,13 +171,28 @@ try {
   await page
     .getByRole("heading", { name: "템플릿 판매 관리", exact: true })
     .waitFor();
+  await page.getByRole("heading", { name: "판매 관리", exact: true }).waitFor();
+  const salesTabs = page.getByRole("tablist", { name: "판매 관리 메뉴" });
+  assert.equal(
+    await salesTabs
+      .getByRole("tab", { name: "템플릿 판매", exact: true })
+      .getAttribute("aria-selected"),
+    "true",
+  );
   const versions = page.getByRole("group", { name: "템플릿 버전" });
   assert.equal(
     await versions
-      .getByRole("button", { name: "스튜디오", exact: true })
+      .getByRole("button", { name: "전체", exact: true })
       .getAttribute("aria-pressed"),
     "true",
   );
+  await page.getByText("조회 25개", { exact: true }).waitFor();
+  assert.equal(lastParams.get("engine"), null);
+  assert.equal(
+    await page.getByRole("button", { name: "필터 초기화" }).isDisabled(),
+    true,
+  );
+  await versions.getByRole("button", { name: "에디터", exact: true }).click();
   await page.getByText("조회 24개", { exact: true }).waitFor();
   assert.equal(lastParams.get("engine"), "studio");
   assert.equal(
@@ -190,7 +205,7 @@ try {
   );
   assert.equal(
     await page.getByRole("button", { name: "필터 초기화" }).isDisabled(),
-    true,
+    false,
   );
   const row = (name) =>
     page
@@ -258,10 +273,10 @@ try {
   await categories.getByRole("button", { name: "시간표", exact: true }).click();
   await page.getByText("조회 4개", { exact: true }).waitFor();
   await page.getByRole("button", { name: "필터 초기화" }).click();
-  await page.getByText("조회 24개", { exact: true }).waitFor();
+  await page.getByText("조회 25개", { exact: true }).waitFor();
   assert.equal(
     await versions
-      .getByRole("button", { name: "스튜디오", exact: true })
+      .getByRole("button", { name: "전체", exact: true })
       .getAttribute("aria-pressed"),
     "true",
   );
@@ -274,13 +289,13 @@ try {
   await page.getByLabel("판매 상태", { exact: true }).selectOption("selling");
   await page.getByText("조회 1개", { exact: true }).waitFor();
   await page.getByRole("button", { name: "필터 초기화" }).click();
-  await page.getByText("조회 24개", { exact: true }).waitFor();
+  await page.getByText("조회 25개", { exact: true }).waitFor();
   await page.getByLabel("템플릿 검색", { exact: true }).fill("no-results");
   await page
     .getByText("조건에 맞는 템플릿이 없습니다. 필터를 조정해 보세요.")
     .waitFor();
   await page.getByRole("button", { name: "필터 초기화" }).click();
-  await page.getByText("조회 24개", { exact: true }).waitFor();
+  await page.getByText("조회 25개", { exact: true }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: `${output}/mobile.png` });
   assert.equal(
@@ -294,12 +309,12 @@ try {
   await page.getByText("Fixture list failure", { exact: true }).waitFor();
   failList = false;
   await page.getByRole("button", { name: "다시 시도" }).click();
-  await page.getByText("조회 24개", { exact: true }).waitFor();
+  await page.getByText("조회 25개", { exact: true }).waitFor();
   assert.equal(mutations.length, 2);
   assert.ok(mutations.every((mutation) => mutation.action === "sale"));
   assert.deepEqual(errors, []);
   console.log(
-    "Template Hub sales browser checks passed: default Studio, engine/filter reset, pagination, prices, general-only queries, category filters, sale actions, errors, mobile.",
+    "Template Hub sales browser checks passed: default all engines, sales tabs, engine/filter reset, pagination, prices, general-only queries, category filters, sale actions, errors, mobile.",
   );
 } finally {
   await browser.close();
