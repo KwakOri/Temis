@@ -25,7 +25,7 @@ interface StudioRuntimeIconPickerProps {
 /** 한 줄에 보이는 칸 수. 넘치면 좌우로 넘긴다. */
 const VISIBLE_COUNT = 4;
 /** 칸 사이 간격(px). 칸 너비 계산에도 쓴다. */
-const GAP_PX = 20;
+const GAP_PX = 4;
 
 /**
  * 그림이 달린 선택 입력. 옵션을 그림 칸으로 한 줄에 늘어놓고 눌러서 고른다.

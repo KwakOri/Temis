@@ -26,7 +26,7 @@ export function StudioRuntimeEntryCard({
   onRemove,
 }: StudioRuntimeEntryCardProps) {
   return (
-    <section className={cn("relative grid gap-3", className)}>
+    <section className={cn("relative grid gap-1", className)}>
       {showIndex ? (
         <div className="flex items-center gap-2">
           <span className="inline-flex size-6 items-center justify-center rounded-lg bg-[var(--runtime-card-bg)] text-[11px] font-extrabold text-[var(--runtime-fg-muted)]">
@@ -41,7 +41,7 @@ export function StudioRuntimeEntryCard({
         </div>
       ) : null}
 
-      <div className="grid gap-3">{children}</div>
+      <div className="grid gap-1">{children}</div>
 
       {removable ? (
         <StudioRuntimeActionButton
