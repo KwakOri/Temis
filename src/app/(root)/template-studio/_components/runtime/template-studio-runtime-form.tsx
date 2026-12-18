@@ -39,6 +39,7 @@ import {
   setStudioRuntimeImageValue,
 } from "@/utils/template-studio/runtime-image-context";
 import { getStudioRuntimeInputMultiline } from "@/utils/template-studio/runtime-input-presentation";
+import { getStudioSelectOptionAssets } from "@/utils/template-studio/select-option-assets";
 import { isStudioTimetableStatusAvailable } from "@/utils/template-studio/timetable-capabilities";
 import {
   findStudioArtistProfileTextInput,
@@ -81,6 +82,7 @@ import { StudioRuntimeActionButton } from "./ui/studio-runtime-action-button";
 import { StudioRuntimeCard } from "./ui/studio-runtime-card";
 import { StudioRuntimeEmptyState } from "./ui/studio-runtime-empty-state";
 import { StudioRuntimeField } from "./ui/studio-runtime-field";
+import { StudioRuntimeIconPicker } from "./ui/studio-runtime-icon-picker";
 import { StudioRuntimeImageCropModal } from "./ui/studio-runtime-image-crop-modal";
 import { StudioRuntimeTimePicker } from "./ui/studio-runtime-time-picker";
 import { StudioRuntimeToggle } from "./ui/studio-runtime-toggle";
@@ -883,6 +885,25 @@ export function TemplateStudioRuntimeForm({
       );
     }
 
+    const optionAssets = getStudioSelectOptionAssets(document, input.id);
+    if (optionAssets)
+      return (
+        <StudioRuntimeIconPicker
+          hideLabel={options.hideLabel}
+          key={key}
+          label={input.label}
+          options={input.options.map((option) => ({
+            value: option.value,
+            label: option.label,
+            src: optionAssets[option.value]?.src,
+          }))}
+          value={value}
+          onValueChange={(nextValue) =>
+            updateInputValue(input, nextValue, context)
+          }
+        />
+      );
+
     return (
       <StudioRuntimeField
         control="select"
@@ -972,12 +993,20 @@ export function TemplateStudioRuntimeForm({
   ) => {
     if (inputs.length === 0) return null;
 
+    // 아이콘 고르기 하나만 있는 묶음은 「요일 설정」 대신 그 입력 이름을 제목으로 쓴다.
+    const onlyInput = inputs.length === 1 ? inputs[0] : null;
+    const heading =
+      onlyInput?.type === "select" &&
+      getStudioSelectOptionAssets(document, onlyInput.id)
+        ? onlyInput.label
+        : title;
+
     return (
-      <StudioRuntimeCard className="grid gap-3">
+      <StudioRuntimeCard className="grid gap-[7px]">
         <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--runtime-fg-muted)]">
-          {title}
+          {heading}
         </h3>
-        <div className="grid gap-3">
+        <div className="grid gap-[7px]">
           {inputs.map((input) =>
             renderInput(input, context, {
               hideLabel: options.hideInputLabels,
@@ -1016,7 +1045,7 @@ export function TemplateStudioRuntimeForm({
         showIndex={entryCount > 1}
         onRemove={() => removeEntry(dayId, entryIndex)}
       >
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_7.75rem] items-end gap-1">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_7.75rem] items-end gap-[7px]">
           <StudioRuntimeTimePicker
             disabled={Boolean(entry.isGuerrilla)}
             hideLabel
@@ -1185,115 +1214,118 @@ export function TemplateStudioRuntimeForm({
                   {copy.noTimetableDays}
                 </StudioRuntimeEmptyState>
               ) : (
-                days.map((day) => {
-                  const entries = getStudioTimetableEntriesForDay(
-                    document,
-                    runtimeValues,
-                    day.id,
-                  );
-                  const status = getDayStatus(document, entries);
-                  const addEntryDisabledReason =
-                    getStudioTimetableAddEntryDisabledReason(
+                // 요일 칸끼리는 20px 띄운다.
+                <div className="grid gap-5">
+                  {days.map((day) => {
+                    const entries = getStudioTimetableEntriesForDay(
                       document,
                       runtimeValues,
                       day.id,
                     );
-                  const localizedAddEntryDisabledReason =
-                    getLocalizedStudioAddEntryDisabledReason(
-                      copy,
-                      addEntryDisabledReason,
+                    const status = getDayStatus(document, entries);
+                    const addEntryDisabledReason =
+                      getStudioTimetableAddEntryDisabledReason(
+                        document,
+                        runtimeValues,
+                        day.id,
+                      );
+                    const localizedAddEntryDisabledReason =
+                      getLocalizedStudioAddEntryDisabledReason(
+                        copy,
+                        addEntryDisabledReason,
+                      );
+                    const shortDayLabel = getStudioRuntimeDayLabel({
+                      locale,
+                      dayId: day.id,
+                      width: "short",
+                      fallback: day.shortLabel ?? day.label,
+                    });
+                    const longDayLabel = getStudioRuntimeDayLabel({
+                      locale,
+                      dayId: day.id,
+                      width: "long",
+                      fallback: day.label,
+                    });
+
+                    return (
+                      <StudioRuntimeDayCard
+                        dayId={day.id}
+                        key={day.id}
+                        label={shortDayLabel}
+                        memoAvailable={canUseOfflineMemo && entries.length > 0}
+                        memoDescription={copy.memoDescription}
+                        memoEnabled={status.memoEnabled}
+                        memoLabel={copy.memo}
+                        memoToggleTitle={copy.toggleOfflineMemo}
+                        memoUnavailableTitle={copy.offlineMemoUnavailable}
+                        multi={status.multi}
+                        multiLabel={copy.multi}
+                        online={status.online}
+                        onlineAriaLabel={`${longDayLabel} ${copy.online}`}
+                        settings={renderInputGroup(
+                          copy.daySettings,
+                          inputGroups.day,
+                          {
+                            dayId: day.id,
+                          },
+                          { hideInputLabels: true },
+                        )}
+                        offlineContent={
+                          <StudioRuntimeField
+                            control="textarea"
+                            hideLabel
+                            label={copy.offlineMemo}
+                            placeholder={copy.offlineMemoPlaceholder}
+                            rows={4}
+                            value={
+                              runtimeValues.timetable.offlineMemoByDay?.[
+                                day.id
+                              ] ?? ""
+                            }
+                            onValueChange={(value) =>
+                              updateOfflineMemo(day.id, value)
+                            }
+                          />
+                        }
+                        onMemoEnabledChange={(enabled) =>
+                          toggleOfflineMemo(day.id, enabled)
+                        }
+                        onOnlineChange={(online) =>
+                          updateDayBaseStatus(day.id, online)
+                        }
+                      >
+                        {entries.length === 0 ? (
+                          <StudioRuntimeEmptyState compact>
+                            {copy.noEntries}
+                          </StudioRuntimeEmptyState>
+                        ) : (
+                          entries.map((entry, entryIndex) =>
+                            renderEntryCard(
+                              day.id,
+                              entry,
+                              entryIndex,
+                              entries.length,
+                            ),
+                          )
+                        )}
+
+                        {addEntryDisabledReason === null ? (
+                          <StudioRuntimeActionButton
+                            fullWidth
+                            aria-label={copy.addEntryTo(longDayLabel)}
+                            size="compact"
+                            title={copy.addEntryTo(longDayLabel)}
+                            variant="primary"
+                            onClick={() => addEntry(day.id, entries)}
+                          >
+                            <Plus size={16} />
+                            {copy.addEntry}
+                          </StudioRuntimeActionButton>
+                        ) : null}
+                      </StudioRuntimeDayCard>
                     );
-                  const shortDayLabel = getStudioRuntimeDayLabel({
-                    locale,
-                    dayId: day.id,
-                    width: "short",
-                    fallback: day.shortLabel ?? day.label,
-                  });
-                  const longDayLabel = getStudioRuntimeDayLabel({
-                    locale,
-                    dayId: day.id,
-                    width: "long",
-                    fallback: day.label,
-                  });
-
-                  return (
-                    <StudioRuntimeDayCard
-                      dayId={day.id}
-                      key={day.id}
-                      label={shortDayLabel}
-                      memoAvailable={canUseOfflineMemo && entries.length > 0}
-                      memoDescription={copy.memoDescription}
-                      memoEnabled={status.memoEnabled}
-                      memoLabel={copy.memo}
-                      memoToggleTitle={copy.toggleOfflineMemo}
-                      memoUnavailableTitle={copy.offlineMemoUnavailable}
-                      multi={status.multi}
-                      multiLabel={copy.multi}
-                      online={status.online}
-                      onlineAriaLabel={`${longDayLabel} ${copy.online}`}
-                      settings={renderInputGroup(
-                        copy.daySettings,
-                        inputGroups.day,
-                        {
-                          dayId: day.id,
-                        },
-                        { hideInputLabels: true },
-                      )}
-                      offlineContent={
-                        <StudioRuntimeField
-                          control="textarea"
-                          hideLabel
-                          label={copy.offlineMemo}
-                          placeholder={copy.offlineMemoPlaceholder}
-                          rows={4}
-                          value={
-                            runtimeValues.timetable.offlineMemoByDay?.[
-                              day.id
-                            ] ?? ""
-                          }
-                          onValueChange={(value) =>
-                            updateOfflineMemo(day.id, value)
-                          }
-                        />
-                      }
-                      onMemoEnabledChange={(enabled) =>
-                        toggleOfflineMemo(day.id, enabled)
-                      }
-                      onOnlineChange={(online) =>
-                        updateDayBaseStatus(day.id, online)
-                      }
-                    >
-                      {entries.length === 0 ? (
-                        <StudioRuntimeEmptyState compact>
-                          {copy.noEntries}
-                        </StudioRuntimeEmptyState>
-                      ) : (
-                        entries.map((entry, entryIndex) =>
-                          renderEntryCard(
-                            day.id,
-                            entry,
-                            entryIndex,
-                            entries.length,
-                          ),
-                        )
-                      )}
-
-                      {addEntryDisabledReason === null ? (
-                        <StudioRuntimeActionButton
-                          fullWidth
-                          aria-label={copy.addEntryTo(longDayLabel)}
-                          size="compact"
-                          title={copy.addEntryTo(longDayLabel)}
-                          variant="primary"
-                          onClick={() => addEntry(day.id, entries)}
-                        >
-                          <Plus size={16} />
-                          {copy.addEntry}
-                        </StudioRuntimeActionButton>
-                      ) : null}
-                    </StudioRuntimeDayCard>
-                  );
-                })
+                  })}
+                </div>
               )}
             </div>
           </div>
