@@ -993,10 +993,18 @@ export function TemplateStudioRuntimeForm({
   ) => {
     if (inputs.length === 0) return null;
 
+    // 아이콘 고르기 하나만 있는 묶음은 「요일 설정」 대신 그 입력 이름을 제목으로 쓴다.
+    const onlyInput = inputs.length === 1 ? inputs[0] : null;
+    const heading =
+      onlyInput?.type === "select" &&
+      getStudioSelectOptionAssets(document, onlyInput.id)
+        ? onlyInput.label
+        : title;
+
     return (
       <StudioRuntimeCard className="grid gap-3">
         <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--runtime-fg-muted)]">
-          {title}
+          {heading}
         </h3>
         <div className="grid gap-3">
           {inputs.map((input) =>
