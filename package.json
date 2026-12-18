@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "check:studio:team-v8": "node --import tsx scripts/check-studio-team-v8.tsx",
+    "check:studio:runtime-icon-picker": "node --import tsx scripts/check-studio-runtime-icon-picker.tsx",
     "check:studio:team-v8:browser": "node scripts/check-studio-team-v8-browser.mjs",
     "check:studio:team-connection": "node --import tsx scripts/check-team-studio-connection.ts",
     "check:studio:team-connection:browser": "node --import tsx scripts/check-team-studio-connection-browser.ts",

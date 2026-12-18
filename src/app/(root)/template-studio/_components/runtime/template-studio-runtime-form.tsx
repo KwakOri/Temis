@@ -39,6 +39,7 @@ import {
   setStudioRuntimeImageValue,
 } from "@/utils/template-studio/runtime-image-context";
 import { getStudioRuntimeInputMultiline } from "@/utils/template-studio/runtime-input-presentation";
+import { getStudioSelectOptionAssets } from "@/utils/template-studio/select-option-assets";
 import { isStudioTimetableStatusAvailable } from "@/utils/template-studio/timetable-capabilities";
 import {
   findStudioArtistProfileTextInput,
@@ -81,6 +82,7 @@ import { StudioRuntimeActionButton } from "./ui/studio-runtime-action-button";
 import { StudioRuntimeCard } from "./ui/studio-runtime-card";
 import { StudioRuntimeEmptyState } from "./ui/studio-runtime-empty-state";
 import { StudioRuntimeField } from "./ui/studio-runtime-field";
+import { StudioRuntimeIconPicker } from "./ui/studio-runtime-icon-picker";
 import { StudioRuntimeImageCropModal } from "./ui/studio-runtime-image-crop-modal";
 import { StudioRuntimeTimePicker } from "./ui/studio-runtime-time-picker";
 import { StudioRuntimeToggle } from "./ui/studio-runtime-toggle";
@@ -882,6 +884,25 @@ export function TemplateStudioRuntimeForm({
         </div>
       );
     }
+
+    const optionAssets = getStudioSelectOptionAssets(document, input.id);
+    if (optionAssets)
+      return (
+        <StudioRuntimeIconPicker
+          hideLabel={options.hideLabel}
+          key={key}
+          label={input.label}
+          options={input.options.map((option) => ({
+            value: option.value,
+            label: option.label,
+            src: optionAssets[option.value]?.src,
+          }))}
+          value={value}
+          onValueChange={(nextValue) =>
+            updateInputValue(input, nextValue, context)
+          }
+        />
+      );
 
     return (
       <StudioRuntimeField
