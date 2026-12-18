@@ -71,7 +71,7 @@ export function StudioRuntimeDayCard({
         />
       </header>
 
-      {settings ? <div className="grid gap-1 pb-1">{settings}</div> : null}
+      {settings ? <div className="grid gap-[7px] pb-[7px]">{settings}</div> : null}
 
       {/* 온라인 콘텐츠: DOM에 유지하면서 높이 애니메이션 */}
       <div
@@ -81,7 +81,7 @@ export function StudioRuntimeDayCard({
         )}
       >
         <div className="overflow-hidden">
-          <div className="grid gap-1 pb-3.5">{children}</div>
+          <div className="grid gap-[7px] pb-3.5">{children}</div>
         </div>
       </div>
 
@@ -93,7 +93,7 @@ export function StudioRuntimeDayCard({
         )}
       >
         <div className="overflow-hidden">
-          <div className="grid gap-1 pb-3.5">
+          <div className="grid gap-[7px] pb-3.5">
             {memoAvailable ? (
               <div className="rounded-2xl border border-[var(--runtime-border)] bg-[var(--runtime-input-bg)] px-3 py-2.5">
                 <StudioRuntimeToggle

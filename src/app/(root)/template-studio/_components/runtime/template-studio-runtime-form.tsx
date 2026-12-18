@@ -1002,11 +1002,11 @@ export function TemplateStudioRuntimeForm({
         : title;
 
     return (
-      <StudioRuntimeCard className="grid gap-1">
+      <StudioRuntimeCard className="grid gap-[7px]">
         <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--runtime-fg-muted)]">
           {heading}
         </h3>
-        <div className="grid gap-1">
+        <div className="grid gap-[7px]">
           {inputs.map((input) =>
             renderInput(input, context, {
               hideLabel: options.hideInputLabels,
@@ -1045,7 +1045,7 @@ export function TemplateStudioRuntimeForm({
         showIndex={entryCount > 1}
         onRemove={() => removeEntry(dayId, entryIndex)}
       >
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_7.75rem] items-end gap-1">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_7.75rem] items-end gap-[7px]">
           <StudioRuntimeTimePicker
             disabled={Boolean(entry.isGuerrilla)}
             hideLabel
