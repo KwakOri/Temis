@@ -32,6 +32,7 @@ import {
   getStudioRuntimeGlobalInputGroups,
   getStudioRuntimeOnOffOptionValues,
 } from "@/utils/template-studio/runtime-global-input-groups";
+import { getStudioRuntimeVisibleDayInputs } from "@/utils/template-studio/runtime-day-input-visibility";
 import {
   getStudioRuntimeImageContext,
   replaceStudioRuntimeImageObjectUrl,
@@ -1264,7 +1265,12 @@ export function TemplateStudioRuntimeForm({
                         onlineAriaLabel={`${longDayLabel} ${copy.online}`}
                         settings={renderInputGroup(
                           copy.daySettings,
-                          inputGroups.day,
+                          getStudioRuntimeVisibleDayInputs(
+                            document,
+                            runtimeValues,
+                            day.id,
+                            inputGroups.day,
+                          ),
                           {
                             dayId: day.id,
                           },
