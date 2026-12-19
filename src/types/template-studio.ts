@@ -561,6 +561,8 @@ export interface StudioTimetableComposition {
   >;
 }
 
+export type StudioTimetableEntryTitleOrder = "subFirst" | "mainFirst";
+
 export interface StudioTimetableDomain {
   team?: StudioTeamDefinition;
   version: 2;
@@ -580,6 +582,8 @@ export interface StudioTimetableDomain {
   entryComponentId: StudioTimetableComponentId;
   defaultEntryStatusId: StudioTimetableStatusId;
   maxEntriesPerDay?: number;
+  /** Runtime form order of the entry title inputs. Defaults to "subFirst". */
+  entryTitleOrder?: StudioTimetableEntryTitleOrder;
 }
 
 export interface StudioTimetableRuntimeEntry {

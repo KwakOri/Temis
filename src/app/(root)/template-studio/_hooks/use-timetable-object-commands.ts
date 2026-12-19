@@ -1327,6 +1327,28 @@ export function useTimetableObjectCommands({
     [captureHistory, getDocument, setRuntimeValues],
   );
 
+  const setTimetableEntryTitleOrder = useCallback(
+    (mainFirst: boolean) => {
+      const currentDocument = getDocument();
+      const timetable = currentDocument.domains?.timetable;
+      if (!timetable) return;
+      if ((timetable.entryTitleOrder === "mainFirst") === mainFirst) return;
+
+      const nextDocument = cloneStudioDocument(currentDocument);
+      const nextTimetable = nextDocument.domains?.timetable;
+      if (!nextTimetable) return;
+
+      captureHistory();
+      if (mainFirst) nextTimetable.entryTitleOrder = "mainFirst";
+      else delete nextTimetable.entryTitleOrder;
+      setDocument(nextDocument);
+      onStatusMessage(
+        mainFirst ? "Main title input first" : "Sub title input first",
+      );
+    },
+    [captureHistory, getDocument, onStatusMessage, setDocument],
+  );
+
   const setTimetableCapability = useCallback(
     (capabilityKey: StudioTimetableCapabilityKey, enabled: boolean) => {
       const currentDocument = getDocument();
@@ -1420,5 +1442,6 @@ export function useTimetableObjectCommands({
     removeEntry,
     updateEntryStatus,
     setTimetableCapability,
+    setTimetableEntryTitleOrder,
   };
 }

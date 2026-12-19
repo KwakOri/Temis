@@ -1032,6 +1032,21 @@ export function TemplateStudioRuntimeForm({
       width: "long",
       fallback: day?.label ?? dayId,
     });
+    const mainTitleFirst =
+      document.domains?.timetable?.entryTitleOrder === "mainFirst";
+    const mainTitleField = (
+      <StudioRuntimeField
+        control="textarea"
+        hideLabel
+        label={copy.mainTitle}
+        placeholder={"메인타이틀\n적는 곳"}
+        rows={3}
+        value={entry.mainTitle ?? ""}
+        onValueChange={(value) =>
+          updateEntryField(dayId, entryIndex, "mainTitle", value)
+        }
+      />
+    );
     const guerrillaAriaLabel = `${dayLabel} ${copy.guerrilla}${
       entryCount > 1 ? ` ${entryIndex + 1}` : ""
     }`;
@@ -1073,6 +1088,7 @@ export function TemplateStudioRuntimeForm({
             }
           />
         </div>
+        {mainTitleFirst ? mainTitleField : null}
         <StudioRuntimeField
           control="input"
           hideLabel
@@ -1083,17 +1099,7 @@ export function TemplateStudioRuntimeForm({
             updateEntryField(dayId, entryIndex, "subTitle", value)
           }
         />
-        <StudioRuntimeField
-          control="textarea"
-          hideLabel
-          label={copy.mainTitle}
-          placeholder={"메인타이틀\n적는 곳"}
-          rows={3}
-          value={entry.mainTitle ?? ""}
-          onValueChange={(value) =>
-            updateEntryField(dayId, entryIndex, "mainTitle", value)
-          }
-        />
+        {mainTitleFirst ? null : mainTitleField}
         {inputGroups.entry.map((input) =>
           renderInput(input, context, { hideLabel: true }),
         )}

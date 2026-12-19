@@ -2426,6 +2426,7 @@ export function TemplateStudioClient({
     removeEntry,
     updateEntryStatus,
     setTimetableCapability,
+    setTimetableEntryTitleOrder,
   } = useTimetableObjectCommands({
     getDocument,
     getRuntimeValues: useCallback(
@@ -4300,6 +4301,7 @@ export function TemplateStudioClient({
               }}
               onThemeChange={setTheme}
               onTimetableCapabilityChange={setTimetableCapability}
+              onTimetableEntryTitleOrderChange={setTimetableEntryTitleOrder}
               onTimetableCanvasChange={updateTimetableCanvasSize}
               onGuideRemove={removeGuide}
               onGuideUpload={uploadGuide}

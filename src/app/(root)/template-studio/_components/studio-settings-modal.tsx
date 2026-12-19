@@ -68,6 +68,7 @@ interface StudioSettingsModalProps {
     capabilityKey: StudioTimetableCapabilityKey,
     enabled: boolean,
   ) => void;
+  onTimetableEntryTitleOrderChange: (mainFirst: boolean) => void;
   onTimetableCanvasChange: (nextSize: {
     width?: number;
     height?: number;
@@ -137,6 +138,7 @@ export function StudioSettingsModal({
   onReloadTemplate,
   onThemeChange,
   onTimetableCapabilityChange,
+  onTimetableEntryTitleOrderChange,
   onTimetableCanvasChange,
   onGuideRemove,
   onGuideUpload,
@@ -393,6 +395,35 @@ export function StudioSettingsModal({
                   );
                 },
               )}
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--field-border)] bg-[var(--field)]/40 p-3">
+                <span className="grid gap-1">
+                  <span className="text-xs font-bold text-[var(--fg)]">
+                    Main title first
+                  </span>
+                  <span className="text-[10px] font-semibold leading-relaxed text-[var(--fg3)]">
+                    Show the main title input above the sub title input in
+                    the runtime form.
+                  </span>
+                  <span className="text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--accent)]">
+                    {document.domains.timetable.entryTitleOrder === "mainFirst"
+                      ? "Enabled"
+                      : "Disabled"}
+                  </span>
+                </span>
+                <input
+                  aria-label="Main title first"
+                  checked={
+                    document.domains.timetable.entryTitleOrder === "mainFirst"
+                  }
+                  className="h-4 w-4 shrink-0 accent-[var(--accent)]"
+                  type="checkbox"
+                  onChange={(event) =>
+                    onTimetableEntryTitleOrderChange(
+                      event.currentTarget.checked,
+                    )
+                  }
+                />
+              </label>
             </div>
           ) : (
             <p className="text-xs font-semibold text-[var(--fg3)]">
