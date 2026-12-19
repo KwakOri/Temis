@@ -121,4 +121,41 @@ assert.match(
   "Selects without images stay a dropdown.",
 );
 
+// 요일 칸의 온라인 디자인에만 있는 아이콘은 그 요일이 오프라인이면 고르는 칸도 숨긴다.
+const onlineRootId =
+  document.domains?.timetable?.components.defaultEntryCard?.variants.online
+    ?.rootNodeId;
+assert.ok(onlineRootId);
+const onlineRoot = document.graph.nodes[onlineRootId];
+assert.ok(onlineRoot);
+for (const nodeId of ["node_day_icon", "node_day_icon_2"]) {
+  document.graph.nodes[nodeId].parentId = onlineRootId;
+  onlineRoot.childIds = [...(onlineRoot.childIds ?? []), nodeId];
+}
+const offlineMonValues = createStudioInitialRuntimeValues(document);
+offlineMonValues.timetable.entriesByDay.mon = (
+  offlineMonValues.timetable.entriesByDay.mon ?? []
+).map((entry) => ({ ...entry, statusId: "offline" }));
+assert.ok(offlineMonValues.timetable.entriesByDay.mon.length > 0);
+
+const offlineMarkup = renderToStaticMarkup(
+  <TemplateStudioRuntimeForm
+    document={document}
+    locale="ko"
+    runtimeValues={offlineMonValues}
+    setRuntimeValues={() => undefined}
+    onReset={() => undefined}
+  />,
+);
+assert.equal(
+  offlineMarkup.split('role="radiogroup"').length - 1,
+  dayCount - 1,
+  "An offline day hides the icon picker used only by its online design.",
+);
+assert.equal(
+  offlineMarkup.split('<option value="a"').length - 1,
+  dayCount,
+  "Day inputs not used by the day card stay visible on every day.",
+);
+
 console.log("Studio runtime icon picker checks passed.");
