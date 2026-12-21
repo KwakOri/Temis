@@ -291,21 +291,39 @@ export function useStudioTextLayout(options: UseStudioTextLayoutOptions): {
             ? "break-word"
             : "normal";
 
-          let currentFontSize = options.maxFontSize;
-          root.style.fontSize = `${currentFontSize}px`;
+          const fitsAtFontSize = (candidateFontSize: number) => {
+            root.style.fontSize = `${candidateFontSize}px`;
 
-          while (currentFontSize >= options.minFontSize) {
-            root.style.fontSize = `${currentFontSize}px`;
+            return (
+              measurement.scrollWidth <= availableWidth &&
+              measurement.scrollHeight <= availableHeight
+            );
+          };
 
-            const exceedsWidth = measurement.scrollWidth > availableWidth;
-            const exceedsHeight = measurement.scrollHeight > availableHeight;
+          // 최대 크기에서 0.5px씩 줄인 후보(max - 0.5k) 가운데 맞는 가장 큰 값을
+          // 이분 탐색으로 찾는다. 하나씩 줄이면 큰 글자에서 키 입력마다 수백 번
+          // 레이아웃을 다시 재서 입력이 끊긴다. 맞는 후보가 없으면 최소 크기로 둔다.
+          let low = 0;
+          let high = Math.floor(
+            (options.maxFontSize - options.minFontSize) * 2,
+          );
+          let firstFittingStep = -1;
 
-            if (!exceedsWidth && !exceedsHeight) break;
+          while (low <= high) {
+            const mid = Math.floor((low + high) / 2);
 
-            currentFontSize -= 0.5;
+            if (fitsAtFontSize(options.maxFontSize - mid / 2)) {
+              firstFittingStep = mid;
+              high = mid - 1;
+            } else {
+              low = mid + 1;
+            }
           }
 
-          calculatedFontSize = Math.max(currentFontSize, options.minFontSize);
+          calculatedFontSize =
+            firstFittingStep >= 0
+              ? options.maxFontSize - firstFittingStep / 2
+              : options.minFontSize;
         }
 
         root.style.fontSize = `${calculatedFontSize}px`;
