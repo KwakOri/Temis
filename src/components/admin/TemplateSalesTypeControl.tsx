@@ -3,7 +3,7 @@
 import { useUpdateTemplateSalesType } from "@/hooks/query/useTemplateHub";
 import { cva } from "class-variance-authority";
 
-const classificationBadge = cva("rounded-full px-2 py-1 text-xs font-medium", {
+const classificationBadge = cva("whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium", {
   variants: {
     general: {
       true: "bg-green-50 text-green-700",
@@ -31,7 +31,7 @@ export default function TemplateSalesTypeControl({
         type="button"
         aria-label={`${name} ${isPublic ? "개인" : "일반"} 템플릿으로 전환`}
         disabled={mutation.isPending}
-        className="rounded border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+        className="whitespace-nowrap rounded border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
         onClick={() =>
           mutation.mutate({
             templateId,

@@ -996,10 +996,10 @@ export default function TemplateManagement({ templateEngine }: {
                       )}
                     </td>
                     <td className="px-4 py-4 align-top text-sm">
-                      <div className="w-full flex items-center gap-2">
+                      <div className="w-full flex flex-wrap items-center gap-2">
                         <button
                           onClick={() => handleGoToTemplate(template)}
-                          className="px-3 py-1.5 rounded text-xs font-medium bg-[#F5F0ED] text-[#2d2d2d] border border-[#E6DBD4] hover:bg-[#EDE5E0] transition-colors flex items-center justify-center gap-1 flex-1"
+                          className="px-3 py-1.5 rounded text-xs font-medium bg-[#F5F0ED] text-[#2d2d2d] border border-[#E6DBD4] hover:bg-[#EDE5E0] transition-colors flex items-center justify-center gap-1 whitespace-nowrap"
                           title="새 탭에서 템플릿 열기"
                         >
                           <svg
@@ -1019,7 +1019,7 @@ export default function TemplateManagement({ templateEngine }: {
                         </button>
                         <button
                           onClick={() => handleShowTemplateId(template)}
-                          className="px-3 py-1.5 rounded text-xs font-medium bg-[#F5F0ED] text-[#2d2d2d] border border-[#E6DBD4] hover:bg-[#EDE5E0] transition-colors flex-1"
+                          className="px-3 py-1.5 rounded text-xs font-medium bg-[#F5F0ED] text-[#2d2d2d] border border-[#E6DBD4] hover:bg-[#EDE5E0] transition-colors whitespace-nowrap"
                         >
                           ID 보기
                         </button>
@@ -1032,7 +1032,7 @@ export default function TemplateManagement({ templateEngine }: {
                             {!hasProduct(template) ? (
                               <button
                                 onClick={() => handleCreateProduct(template)}
-                                className="px-3 py-1.5 rounded text-xs font-medium bg-[#F5F0ED] text-[#2d2d2d] border border-[#E6DBD4] hover:bg-[#EDE5E0] transition-colors flex-1"
+                                className="px-3 py-1.5 rounded text-xs font-medium bg-[#F5F0ED] text-[#2d2d2d] border border-[#E6DBD4] hover:bg-[#EDE5E0] transition-colors whitespace-nowrap"
                               >
                                 상품 등록
                               </button>
@@ -1040,7 +1040,7 @@ export default function TemplateManagement({ templateEngine }: {
                               <>
                                 <button
                                   onClick={() => handleEditProduct(template)}
-                                  className="px-3 py-1.5 rounded text-xs font-medium bg-[#EFE2D9] text-[#2d2d2d] border border-[#DDC8B9] hover:bg-[#E6D4C8] transition-colors flex-1"
+                                  className="px-3 py-1.5 rounded text-xs font-medium bg-[#EFE2D9] text-[#2d2d2d] border border-[#DDC8B9] hover:bg-[#E6D4C8] transition-colors whitespace-nowrap"
                                 >
                                   상품 수정
                                 </button>
@@ -1054,7 +1054,7 @@ export default function TemplateManagement({ templateEngine }: {
                                     <button
                                       onClick={() => toggleShopVisibility(template)}
                                       disabled={!selling && !canStartSale}
-                                      className={`px-3 py-1.5 rounded text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-1 ${
+                                      className={`px-3 py-1.5 rounded text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap ${
                                         selling
                                           ? "bg-[#8C5A5A] text-white hover:bg-[#7A4D4D]"
                                           : canStartSale
