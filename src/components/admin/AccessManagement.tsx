@@ -2,6 +2,12 @@
 
 import AdminTabHeader from "@/components/admin/AdminTabHeader";
 import { useAdminTemplates } from "@/hooks/query/useAdminTemplates";
+import {
+  expiresAtAfterDays,
+  expiresAtEndOfKstDate,
+  formatAccessExpiry,
+  isTemplateAccessActive,
+} from "@/lib/template-access-expiry";
 import { AdminAccessService } from "@/services/admin/accessService";
 import { Tables } from "@/types/supabase";
 import { Shield } from "lucide-react";
@@ -16,10 +22,33 @@ interface TemplateAccessWithUser extends TemplateAccess {
 
 const TEMPLATES_PER_PAGE = 9;
 
+// 기간제 권한 선택지. "permanent" = 영구, "date" = 날짜 직접 지정, 나머지는 일수.
+const ACCESS_PERIOD_OPTIONS = [
+  { value: "permanent", label: "영구" },
+  { value: "30", label: "30일" },
+  { value: "90", label: "90일" },
+  { value: "180", label: "180일" },
+  { value: "365", label: "1년" },
+  { value: "date", label: "날짜 직접 지정" },
+] as const;
+type AccessPeriodOption = (typeof ACCESS_PERIOD_OPTIONS)[number]["value"];
+
+/** 선택한 기간을 만료 시각으로. undefined = 날짜를 아직 안 골랐거나 잘못됨. */
+function resolvePeriodExpiresAt(
+  period: AccessPeriodOption,
+  date: string
+): string | null | undefined {
+  if (period === "permanent") return null;
+  if (period === "date") return expiresAtEndOfKstDate(date) ?? undefined;
+  return expiresAtAfterDays(Number(period));
+}
+
 export default function AccessManagement() {
   const [users, setUsers] = useState<User[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [selectedTemplateName, setSelectedTemplateName] = useState("");
+  const [selectedTemplateIsPublic, setSelectedTemplateIsPublic] =
+    useState(false);
   const [templateAccess, setTemplateAccess] = useState<
     TemplateAccessWithUser[]
   >([]);
@@ -34,6 +63,9 @@ export default function AccessManagement() {
   const [selectedAccessLevel, setSelectedAccessLevel] = useState<
     "read" | "write" | "admin"
   >("read");
+  const [selectedPeriod, setSelectedPeriod] =
+    useState<AccessPeriodOption>("permanent");
+  const [selectedPeriodDate, setSelectedPeriodDate] = useState("");
   const [templateSearchTerm, setTemplateSearchTerm] = useState("");
   const [debouncedTemplateSearchTerm, setDebouncedTemplateSearchTerm] =
     useState("");
@@ -174,16 +206,27 @@ export default function AccessManagement() {
       return;
     }
 
+    const expiresAt = selectedTemplateIsPublic
+      ? resolvePeriodExpiresAt(selectedPeriod, selectedPeriodDate)
+      : null;
+    if (expiresAt === undefined) {
+      setError("만료 날짜를 골라 주세요.");
+      return;
+    }
+
     try {
       setGrantingAccess(true);
       await AdminAccessService.grantAccess({
         templateId: selectedTemplate,
         userId: selectedUser,
         accessLevel: selectedAccessLevel,
+        expiresAt,
       });
       setShowAddForm(false);
       setSelectedUser("");
       setSelectedAccessLevel("read");
+      setSelectedPeriod("permanent");
+      setSelectedPeriodDate("");
       fetchTemplateAccess();
     } catch (error) {
       setError(
@@ -212,6 +255,41 @@ export default function AccessManagement() {
         error instanceof Error
           ? error.message
           : "권한 수정 중 오류가 발생했습니다."
+      );
+    }
+  };
+
+  const changeAccessPeriod = async (access: TemplateAccessWithUser) => {
+    const current = access.expires_at
+      ? formatAccessExpiry(access.expires_at).replaceAll(".", "-")
+      : "";
+    const input = window.prompt(
+      "이 날짜까지 쓸 수 있게 합니다(YYYY-MM-DD). 비우면 영구 권한이 됩니다.",
+      current
+    );
+    if (input === null) return;
+
+    const trimmed = input.trim();
+    const expiresAt = trimmed === "" ? null : expiresAtEndOfKstDate(trimmed);
+    if (expiresAt === null && trimmed !== "") {
+      setError("날짜는 2026-12-31 같은 형식으로 넣어 주세요.");
+      return;
+    }
+
+    try {
+      await AdminAccessService.updateAccess({
+        templateId: selectedTemplate,
+        userId: access.user_id,
+        accessLevel:
+          (access.access_level as "read" | "write" | "admin") || "read",
+        expiresAt,
+      });
+      fetchTemplateAccess();
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "이용 기간 변경 중 오류가 발생했습니다."
       );
     }
   };
@@ -537,6 +615,9 @@ export default function AccessManagement() {
                       onClick={() => {
                         setSelectedTemplate(template.id);
                         setSelectedTemplateName(template.name);
+                        setSelectedTemplateIsPublic(Boolean(template.is_public));
+                        setSelectedPeriod("permanent");
+                        setSelectedPeriodDate("");
                       }}
                       className={`relative p-4 border rounded-lg cursor-pointer transition-all duration-200 hover:shadow-md ${
                         selectedTemplate === template.id
@@ -864,7 +945,11 @@ export default function AccessManagement() {
                 )}
 
                 {/* Access Level and Grant Button */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div
+                  className={`grid grid-cols-1 gap-4 ${
+                    selectedTemplateIsPublic ? "md:grid-cols-3" : "md:grid-cols-2"
+                  }`}
+                >
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       권한 레벨
@@ -883,6 +968,38 @@ export default function AccessManagement() {
                       <option value="admin">관리자</option>
                     </select>
                   </div>
+
+                  {selectedTemplateIsPublic && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        이용 기간
+                      </label>
+                      <select
+                        value={selectedPeriod}
+                        onChange={(e) =>
+                          setSelectedPeriod(
+                            e.target.value as AccessPeriodOption
+                          )
+                        }
+                        className="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 rounded-md"
+                      >
+                        {ACCESS_PERIOD_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedPeriod === "date" && (
+                        <input
+                          type="date"
+                          value={selectedPeriodDate}
+                          onChange={(e) => setSelectedPeriodDate(e.target.value)}
+                          className="mt-2 block w-full px-3 py-2 text-base border border-gray-300 rounded-md"
+                          aria-label="이 날짜까지 사용"
+                        />
+                      )}
+                    </div>
+                  )}
 
                   <div className="flex items-end">
                     <button
@@ -923,6 +1040,9 @@ export default function AccessManagement() {
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         부여일
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        이용 기간
                       </th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                         작업
@@ -967,6 +1087,19 @@ export default function AccessManagement() {
                               )
                             : "날짜 없음"}
                         </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                          {!access.expires_at ? (
+                            <span className="text-gray-500">영구</span>
+                          ) : isTemplateAccessActive(access.expires_at) ? (
+                            <span className="text-indigo-700">
+                              {formatAccessExpiry(access.expires_at)}까지
+                            </span>
+                          ) : (
+                            <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+                              {formatAccessExpiry(access.expires_at)} 만료
+                            </span>
+                          )}
+                        </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
                           <select
                             value={access.access_level || "read"}
@@ -982,6 +1115,14 @@ export default function AccessManagement() {
                             <option value="write">편집</option>
                             <option value="admin">관리자</option>
                           </select>
+                          {selectedTemplateIsPublic && (
+                            <button
+                              onClick={() => changeAccessPeriod(access)}
+                              className="text-indigo-600 hover:text-indigo-900 font-medium"
+                            >
+                              기간 변경
+                            </button>
+                          )}
                           <button
                             onClick={() => revokeAccess(access.user_id)}
                             className="text-red-600 hover:text-red-900 font-medium"

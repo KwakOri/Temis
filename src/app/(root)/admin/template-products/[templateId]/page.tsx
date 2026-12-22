@@ -55,6 +55,8 @@ interface ProductForm {
   detailed_description: string;
   litePrice: number | null;
   proPrice: number;
+  /** 구매 승인 시 주는 이용 기간(일). null = 영구. 공개 템플릿만. */
+  accessDays: number | null;
   features: string[];
   requirements: string;
   purchase_instructions: string;
@@ -236,6 +238,7 @@ function TemplateProductEditorContent() {
     detailed_description: "",
     litePrice: null,
     proPrice: 25000,
+    accessDays: null,
     features: [
       "고화질 시간표 템플릿",
       "커스터마이징 가능한 소스 파일",
@@ -363,6 +366,7 @@ function TemplateProductEditorContent() {
             detailed_description: "",
             litePrice: null,
             proPrice: 25000,
+    accessDays: null,
             features: [
               "고화질 시간표 템플릿",
               "커스터마이징 가능한 소스 파일",
@@ -395,6 +399,7 @@ function TemplateProductEditorContent() {
           detailed_description: product.detailed_description || "",
           litePrice: litePlan?.price ?? null,
           proPrice: proPlan?.price ?? litePlan?.price ?? 25000,
+          accessDays: proPlan?.access_days ?? litePlan?.access_days ?? null,
           features: product.features || [],
           requirements: product.requirements || "",
           purchase_instructions: product.purchase_instructions || "",
@@ -586,6 +591,9 @@ function TemplateProductEditorContent() {
     const previewOptions = isThumbnailProduct
       ? defaultPlanOptions
       : productFormData.templateOptions;
+    const planAccessDays = template.is_public
+      ? productFormData.accessDays
+      : null;
     const previewPlans: ShopTemplateDetailData["template_plans"] = [
       ...(isThumbnailProduct || productFormData.litePrice === null
         ? []
@@ -595,6 +603,7 @@ function TemplateProductEditorContent() {
               shop_template_id: previewShopTemplateId,
               plan: "lite" as const,
               price: productFormData.litePrice,
+              access_days: planAccessDays,
               created_at: now,
               updated_at: now,
               ...previewOptions,
@@ -605,6 +614,7 @@ function TemplateProductEditorContent() {
         shop_template_id: previewShopTemplateId,
         plan: "pro",
         price: productFormData.proPrice,
+        access_days: planAccessDays,
         created_at: now,
         updated_at: now,
         ...previewOptions,
@@ -749,6 +759,9 @@ function TemplateProductEditorContent() {
         shopTemplateId = createdShopTemplate.id;
       }
 
+      const submitAccessDays = template.is_public
+        ? productFormData.accessDays
+        : null;
       const { plans } =
         await AdminTemplateService.getTemplatePlans(shopTemplateId);
       const proPlan = plans.find((p) => p.plan === "pro");
@@ -759,6 +772,7 @@ function TemplateProductEditorContent() {
           planId: proPlan.id,
           data: {
             price: productFormData.proPrice,
+            access_days: submitAccessDays,
             ...normalizedOptions,
           },
         });
@@ -767,6 +781,7 @@ function TemplateProductEditorContent() {
           shop_template_id: shopTemplateId,
           plan: "pro",
           price: productFormData.proPrice,
+            access_days: submitAccessDays,
           ...normalizedOptions,
         });
       }
@@ -781,6 +796,7 @@ function TemplateProductEditorContent() {
             planId: litePlan.id,
             data: {
               price: productFormData.litePrice,
+              access_days: submitAccessDays,
               ...normalizedOptions,
             },
           });
@@ -789,6 +805,7 @@ function TemplateProductEditorContent() {
             shop_template_id: shopTemplateId,
             plan: "lite",
             price: productFormData.litePrice,
+              access_days: submitAccessDays,
             ...normalizedOptions,
           });
         }
@@ -1409,6 +1426,37 @@ function TemplateProductEditorContent() {
                     />
                   </div>
                 </div>
+
+                {template.is_public && (
+                  <div className="mt-4">
+                    <label className="block text-xs font-medium text-[#6E5A4D] mb-1">
+                      이용 기간 (일)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="3650"
+                      step="1"
+                      value={productFormData.accessDays ?? ""}
+                      onChange={(e) => {
+                        const days = parseInt(e.target.value, 10);
+                        setProductFormData((prev) => ({
+                          ...prev,
+                          accessDays:
+                            e.target.value === "" || !Number.isFinite(days)
+                              ? null
+                              : Math.min(Math.max(days, 1), 3650),
+                        }));
+                      }}
+                      className="w-full px-3 py-2 border border-[#DCC7B7] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#E6AD82]/35 focus:border-[#D7925C]"
+                      placeholder="비우면 영구 이용"
+                    />
+                    <p className="mt-1 text-xs text-[#7A685A]">
+                      구매 승인일부터 이 기간만 쓸 수 있습니다. 기간 중 다시
+                      구매하면 남은 기간 뒤로 이어서 늘어납니다.
+                    </p>
+                  </div>
+                )}
 
                 {!isThumbnailProduct ? (
                   <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5">

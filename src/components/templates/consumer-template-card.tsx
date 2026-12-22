@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { formatAccessExpiry } from "@/lib/template-access-expiry";
 import { cn } from "@/lib/utils";
 import type { ConsumerTemplateSummary } from "@/utils/templates/consumer-template";
 
@@ -20,6 +21,8 @@ const consumerTemplateCardVariants = cva(
         available: "",
         purchased: "ring-1 ring-secondary/20",
         pending: "opacity-80",
+        expired:
+          "cursor-not-allowed border-tertiary bg-timetable-card-bg opacity-70",
       },
     },
     defaultVariants: {
@@ -35,6 +38,8 @@ export interface ConsumerTemplateCardProps extends VariantProps<
   template: ConsumerTemplateSummary;
   showEngineBadge?: boolean;
   showAccessSource?: boolean;
+  /** 기간제 권한의 만료 시각. NULL/미지정이면 영구. */
+  accessExpiresAt?: string | null;
   className?: string;
 }
 
@@ -47,22 +52,28 @@ export function ConsumerTemplateCard({
   state = "available",
   showEngineBadge = false,
   showAccessSource = true,
+  accessExpiresAt = null,
   className,
 }: ConsumerTemplateCardProps) {
-  const ctaLabel = `${kindLabel(template.kind)} 만들기`;
+  const isExpired = state === "expired";
+  const ctaLabel = isExpired
+    ? "이용 기간이 끝났습니다"
+    : `${kindLabel(template.kind)} 만들기`;
+  const expiryLabel = accessExpiresAt
+    ? isExpired
+      ? `${formatAccessExpiry(accessExpiresAt)} 만료`
+      : `${formatAccessExpiry(accessExpiresAt)}까지`
+    : null;
+  const cardClassName = cn(
+    consumerTemplateCardVariants({ surface, state }),
+    className,
+  );
   const salesLabel = template.salesType === "general" ? "일반" : "맞춤";
   const accessLabel =
     template.accessSource === "artist" ? "작가 작업물" : "구매한 템플릿";
 
-  return (
-    <Link
-      href={template.useHref}
-      className={cn(
-        consumerTemplateCardVariants({ surface, state }),
-        className,
-      )}
-      aria-label={`${template.name} ${ctaLabel}`}
-    >
+  const content = (
+    <>
       <TemplateCover
         src={template.coverUrl}
         alt={template.name}
@@ -86,6 +97,18 @@ export function ConsumerTemplateCard({
               {accessLabel}
             </span>
           )}
+          {expiryLabel && (
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold",
+                isExpired
+                  ? "border-red-200 bg-red-50 text-red-700"
+                  : "border-primary/30 bg-primary/10 text-primary",
+              )}
+            >
+              {expiryLabel}
+            </span>
+          )}
           {template.plan && (
             <span className="inline-flex items-center rounded-full border border-secondary/30 bg-secondary/10 px-2 py-0.5 text-xs font-semibold text-secondary">
               {template.plan.toUpperCase()}
@@ -104,13 +127,40 @@ export function ConsumerTemplateCard({
           )}
         </div>
 
-        <span className="inline-flex text-sm font-semibold text-primary group-hover:underline">
-          {ctaLabel}
-          <span aria-hidden="true" className="ml-1">
-            →
+        {isExpired ? (
+          <span className="inline-flex text-sm font-semibold text-dark-gray/60">
+            {ctaLabel}
           </span>
-        </span>
+        ) : (
+          <span className="inline-flex text-sm font-semibold text-primary group-hover:underline">
+            {ctaLabel}
+            <span aria-hidden="true" className="ml-1">
+              →
+            </span>
+          </span>
+        )}
       </div>
+    </>
+  );
+
+  if (isExpired) {
+    return (
+      <div
+        className={cardClassName}
+        aria-label={`${template.name} ${ctaLabel}`}
+      >
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      href={template.useHref}
+      className={cardClassName}
+      aria-label={`${template.name} ${ctaLabel}`}
+    >
+      {content}
     </Link>
   );
 }
