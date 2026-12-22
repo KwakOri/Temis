@@ -25,6 +25,7 @@ const TEMPLATES_PER_PAGE = 9;
 // 기간제 권한 선택지. "permanent" = 영구, "date" = 날짜 직접 지정, 나머지는 일수.
 const ACCESS_PERIOD_OPTIONS = [
   { value: "permanent", label: "영구" },
+  { value: "7", label: "7일" },
   { value: "30", label: "30일" },
   { value: "90", label: "90일" },
   { value: "180", label: "180일" },

@@ -1449,7 +1449,7 @@ function TemplateProductEditorContent() {
                         }));
                       }}
                       className="w-full px-3 py-2 border border-[#DCC7B7] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#E6AD82]/35 focus:border-[#D7925C]"
-                      placeholder="비우면 영구 이용"
+                      placeholder="예: 7 (비우면 영구 이용)"
                     />
                     <p className="mt-1 text-xs text-[#7A685A]">
                       구매 승인일부터 이 기간만 쓸 수 있습니다. 기간 중 다시
