@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth/middleware";
 import { supabaseAdminServer as supabase } from "@/lib/supabase-admin-server";
 import { Tables } from "@/types/supabase";
+import { parseAccessDays } from "@/lib/template-access-expiry";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function PATCH(
@@ -46,7 +47,7 @@ export async function PATCH(
 
     const { data: template, error: templateError } = await supabase
       .from("templates")
-      .select("template_engine, template_kind")
+      .select("template_engine, template_kind, is_public")
       .eq("id", shopTemplate.template_id)
       .single();
 
@@ -84,6 +85,23 @@ export async function PATCH(
         );
       }
       updateData.price = body.price;
+    }
+
+    if (body.access_days !== undefined) {
+      const accessDays = parseAccessDays(body.access_days);
+      if (!accessDays.ok) {
+        return NextResponse.json(
+          { error: "이용 기간은 1~3650일 사이의 정수여야 합니다." },
+          { status: 400 },
+        );
+      }
+      if (accessDays.value !== null && !template.is_public) {
+        return NextResponse.json(
+          { error: "이용 기간은 공개 템플릿 상품에만 정할 수 있습니다." },
+          { status: 400 },
+        );
+      }
+      updateData.access_days = accessDays.value;
     }
 
     if (isThumbnailTemplate) {

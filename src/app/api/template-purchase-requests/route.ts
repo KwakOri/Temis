@@ -94,11 +94,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 영구 권한이 있으면 다시 살 필요가 없다. 기간제 권한(만료됐거나 남아 있는)은
+    // 재구매로 기간을 연장할 수 있게 둔다.
     const { data: accessRows, error: accessError } = await supabase
       .from("template_access")
       .select("id")
       .eq("template_id", template_id)
       .eq("user_id", userId)
+      .is("expires_at", null)
       .limit(1);
 
     if (accessError) {

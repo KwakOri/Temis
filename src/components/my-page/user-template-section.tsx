@@ -166,7 +166,14 @@ export function UserTemplateSection({
             <ConsumerTemplateCard
               key={`${template.consumer.id}-${template.id}`}
               template={template.consumer}
-              state={source === "purchase" ? "purchased" : "available"}
+              state={
+                template.is_expired
+                  ? "expired"
+                  : source === "purchase"
+                    ? "purchased"
+                    : "available"
+              }
+              accessExpiresAt={template.expires_at ?? null}
             />
           ))}
         </div>

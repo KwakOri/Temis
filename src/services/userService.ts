@@ -13,6 +13,9 @@ interface RawUserTemplate {
   id: string | number;
   access_level: "read" | "write" | "admin";
   granted_at: string | null;
+  /** NULL = 영구 권한. */
+  expires_at?: string | null;
+  is_expired?: boolean;
   templates: Template & { use_href: string };
   template_plan: TemplatePlan | null;
 }

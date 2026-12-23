@@ -1,3 +1,4 @@
+import { activeTemplateAccessFilter } from "@/lib/template-access-expiry";
 import { JWTPayload } from "@/lib/auth/jwt";
 import { Tables, TablesInsert, TablesUpdate } from "@/types/supabase";
 // This module is only imported from server API routes (never bundled into the
@@ -146,6 +147,7 @@ export class TemplateService {
         .select("id")
         .eq("template_id", templateId)
         .eq("user_id", numericUserId)
+        .or(activeTemplateAccessFilter())
         .limit(1);
 
       if (accessError) {
@@ -300,10 +302,16 @@ export class TemplateAccessService {
     templateId: string,
     userId: number,
     accessLevel: AccessLevel,
-    templatePlanId?: string | null
+    templatePlanId?: string | null,
+    expiresAt?: string | null
   ): Promise<TemplateAccess> {
     try {
       const updateData: TemplateAccessUpdate = { access_level: accessLevel };
+
+      // expiresAt이 주어지면 이용 기간도 바꾼다(null = 영구)
+      if (expiresAt !== undefined) {
+        updateData.expires_at = expiresAt;
+      }
 
       // template_plan_id가 제공되면 업데이트에 포함
       if (templatePlanId !== undefined) {

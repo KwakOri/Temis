@@ -8,6 +8,7 @@ import type {
 import type { StudioTemplateDocument } from "@/types/template-studio";
 import { isTeamStudioMonday } from "@/utils/template-studio/team-runtime";
 import { validateStudioDocument } from "@/utils/template-studio/validator";
+import { activeTemplateAccessFilter } from "@/lib/template-access-expiry";
 
 import {
   TEAM_STUDIO_UUID as UUID,
@@ -46,7 +47,8 @@ export function createTeamStudioRuntimeService(deps: Dependencies) {
         const direct = await deps.db
           .from("template_access")
           .select("template_id")
-          .eq("user_id", userId);
+          .eq("user_id", userId)
+          .or(activeTemplateAccessFilter());
         const linked = await deps.db
           .from("template_artists")
           .select("template_id, artists!inner(user_id)")
