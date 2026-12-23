@@ -605,6 +605,8 @@ export interface TemplateAccessData {
   templateId: string;
   userId: number;
   accessLevel: "read" | "write" | "admin";
+  /** 기간제 권한 만료 시각(ISO). null = 영구, 미지정 = 바꾸지 않음(수정 시). */
+  expiresAt?: string | null;
 }
 
 export interface RevokeAccessParams {

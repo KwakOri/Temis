@@ -1,5 +1,6 @@
 import { requireAuth } from "@/lib/auth";
 import { supabaseAdminServer as supabase } from "@/lib/supabase-admin-server";
+import { isTemplateAccessActive } from "@/lib/template-access-expiry";
 import { getTemplateUseHref } from "@/utils/template-links";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
         id,
         access_level,
         granted_at,
+        expires_at,
         templates:template_id (
           id,
           name,
@@ -103,6 +105,8 @@ export async function GET(request: NextRequest) {
       ),
     });
 
+    const now = new Date();
+
     // 3) 구매 템플릿 / 작업 템플릿 분리
     const artistTemplates = (artistLinkedRows || [])
       .filter(
@@ -112,6 +116,8 @@ export async function GET(request: NextRequest) {
         id: `artist-${row.id}`,
         access_level: "write" as const,
         granted_at: row.created_at,
+        expires_at: null,
+        is_expired: false,
         templates: withUseHref(row.templates),
         template_plan: null,
       }));
@@ -130,6 +136,7 @@ export async function GET(request: NextRequest) {
       )
       .map((row) => ({
         ...row,
+        is_expired: !isTemplateAccessActive(row.expires_at, now),
         templates: withUseHref(row.templates!),
       }));
 

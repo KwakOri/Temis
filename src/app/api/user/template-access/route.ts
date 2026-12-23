@@ -1,4 +1,5 @@
 import { requireAuth } from "@/lib/auth/middleware";
+import { activeTemplateAccessFilter } from "@/lib/template-access-expiry";
 import { supabaseAdminServer } from "@/lib/supabase-admin-server";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -19,7 +20,8 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabaseAdminServer
       .from("template_access")
       .select("template_id")
-      .eq("user_id", Number(user.userId));
+      .eq("user_id", Number(user.userId))
+      .or(activeTemplateAccessFilter());
 
     if (error) {
       throw error;

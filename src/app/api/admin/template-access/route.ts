@@ -2,7 +2,43 @@ import { requireAdmin } from "@/lib/auth/middleware";
 import { TemplateAccessService } from "@/lib/templates";
 import { supabase } from "@/lib/supabase";
 import { EmailService } from "@/lib/email";
+import { parseExpiresAt } from "@/lib/template-access-expiry";
+import { supabaseAdminServer } from "@/lib/supabase-admin-server";
 import { NextRequest, NextResponse } from "next/server";
+
+/**
+ * 기간제 권한은 공개 템플릿에만 준다. expiresAt 입력을 검사해 저장할 값을 돌려준다.
+ * undefined = 입력 없음(바꾸지 않음).
+ */
+async function resolveExpiresAt(
+  templateId: string,
+  raw: unknown
+): Promise<
+  { ok: true; value: string | null | undefined } | { ok: false; error: string }
+> {
+  if (raw === undefined) return { ok: true, value: undefined };
+  const parsed = parseExpiresAt(raw);
+  if (!parsed.ok) {
+    return { ok: false, error: "만료일 형식이 올바르지 않습니다." };
+  }
+  if (parsed.value === null) return { ok: true, value: null };
+
+  const { data: template, error } = await supabaseAdminServer
+    .from("templates")
+    .select("is_public")
+    .eq("id", templateId)
+    .single();
+  if (error || !template) {
+    return { ok: false, error: "템플릿을 찾을 수 없습니다." };
+  }
+  if (!template.is_public) {
+    return {
+      ok: false,
+      error: "기간제 권한은 공개 템플릿에만 줄 수 있습니다.",
+    };
+  }
+  return { ok: true, value: parsed.value };
+}
 
 export async function GET(request: NextRequest) {
   const adminCheck = await requireAdmin(request);
@@ -49,7 +85,8 @@ export async function POST(request: NextRequest) {
   try {
     const { user } = adminCheck;
     const body = await request.json();
-    const { templateId, userId, accessLevel, templatePlanId } = body;
+    const { templateId, userId, accessLevel, templatePlanId, expiresAt } =
+      body;
 
     if (!templateId || !userId || !accessLevel) {
       return NextResponse.json(
@@ -58,12 +95,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const expiry = await resolveExpiresAt(templateId, expiresAt);
+    if (!expiry.ok) {
+      return NextResponse.json({ error: expiry.error }, { status: 400 });
+    }
+
     const access = await TemplateAccessService.grantAccess({
       template_id: templateId,
       user_id: Number(userId),
       access_level: accessLevel,
       granted_by: Number(user.userId),
       template_plan_id: templatePlanId || null,
+      expires_at: expiry.value ?? null,
     });
 
     // 사용자 정보와 템플릿 정보를 가져와서 메일 발송
@@ -132,7 +175,8 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { templateId, userId, accessLevel, templatePlanId } = body;
+    const { templateId, userId, accessLevel, templatePlanId, expiresAt } =
+      body;
 
     if (!templateId || !userId || !accessLevel) {
       return NextResponse.json(
@@ -141,11 +185,17 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    const expiry = await resolveExpiresAt(templateId, expiresAt);
+    if (!expiry.ok) {
+      return NextResponse.json({ error: expiry.error }, { status: 400 });
+    }
+
     const access = await TemplateAccessService.updateAccess(
       templateId,
       Number(userId),
       accessLevel,
-      templatePlanId
+      templatePlanId,
+      expiry.value
     );
 
     return NextResponse.json({

@@ -348,6 +348,7 @@ export default function TemplateManagement({ templateEngine }: {
         shop_template_id: previewShopTemplateId,
         plan: "pro",
         price: productFormData.proPrice,
+        access_days: null,
         created_at: now,
         updated_at: now,
         ...productFormData.templateOptions,

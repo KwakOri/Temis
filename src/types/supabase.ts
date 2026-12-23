@@ -1014,6 +1014,7 @@ export type Database = {
       template_access: {
         Row: {
           access_level: string;
+          expires_at: string | null;
           granted_at: string;
           granted_by: number;
           id: string;
@@ -1023,6 +1024,7 @@ export type Database = {
         };
         Insert: {
           access_level?: string;
+          expires_at?: string | null;
           granted_at?: string;
           granted_by: number;
           id?: string;
@@ -1032,6 +1034,7 @@ export type Database = {
         };
         Update: {
           access_level?: string;
+          expires_at?: string | null;
           granted_at?: string;
           granted_by?: number;
           id?: string;
@@ -1158,6 +1161,7 @@ export type Database = {
       };
       template_plans: {
         Row: {
+          access_days: number | null;
           created_at: string | null;
           id: string;
           is_artist: boolean | null;
@@ -1171,6 +1175,7 @@ export type Database = {
           updated_at: string | null;
         };
         Insert: {
+          access_days?: number | null;
           created_at?: string | null;
           id?: string;
           is_artist?: boolean | null;
@@ -1184,6 +1189,7 @@ export type Database = {
           updated_at?: string | null;
         };
         Update: {
+          access_days?: number | null;
           created_at?: string | null;
           id?: string;
           is_artist?: boolean | null;

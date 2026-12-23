@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth/middleware";
 import { supabaseAdminServer as supabase } from "@/lib/supabase-admin-server";
+import { parseAccessDays } from "@/lib/template-access-expiry";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
@@ -20,6 +21,7 @@ export async function POST(request: NextRequest) {
       is_multi_schedule,
       is_guerrilla,
       is_offline_memo,
+      access_days,
     } = body;
 
     // 입력 검증
@@ -54,7 +56,7 @@ export async function POST(request: NextRequest) {
     const templateId = shopTemplate.template_id;
     const { data: template, error: templateError } = await supabase
       .from("templates")
-      .select("template_engine, template_kind")
+      .select("template_engine, template_kind, is_public")
       .eq("id", templateId)
       .single();
 
@@ -83,6 +85,20 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json(
         { error: "가격은 0 이상의 숫자여야 합니다." },
+        { status: 400 },
+      );
+    }
+
+    const accessDays = parseAccessDays(access_days);
+    if (!accessDays.ok) {
+      return NextResponse.json(
+        { error: "이용 기간은 1~3650일 사이의 정수여야 합니다." },
+        { status: 400 },
+      );
+    }
+    if (accessDays.value !== null && !template.is_public) {
+      return NextResponse.json(
+        { error: "이용 기간은 공개 템플릿 상품에만 정할 수 있습니다." },
         { status: 400 },
       );
     }
@@ -116,6 +132,7 @@ export async function POST(request: NextRequest) {
         shop_template_id,
         plan,
         price: price ?? null,
+        access_days: accessDays.value,
         is_artist: isThumbnailTemplate ? false : Boolean(is_artist),
         is_memo: isThumbnailTemplate ? false : Boolean(is_memo),
         is_multi_schedule: isThumbnailTemplate

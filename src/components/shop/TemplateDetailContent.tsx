@@ -18,6 +18,9 @@ interface TemplateDetailContentProps {
 const formatPrice = (price: number | null) =>
   `₩${(price ?? 0).toLocaleString()}`;
 
+const formatAccessDays = (days: number | null | undefined) =>
+  days ? `${days.toLocaleString()}일 이용` : "영구 이용";
+
 const getPlanFeatures = (
   plan: ShopTemplateWithPlans["template_plans"][number],
   templateKind: "timetable" | "thumbnail",
@@ -142,6 +145,9 @@ export default function TemplateDetailContent({
                   <div className="text-2xl font-bold text-dark-gray">
                     {formatPrice(litePlan.price)}
                   </div>
+                  <div className="mt-1 text-xs text-dark-gray/60">
+                    {formatAccessDays(litePlan.access_days)}
+                  </div>
                 </div>
               )}
               {proPlan && (
@@ -149,6 +155,9 @@ export default function TemplateDetailContent({
                   <div className="text-xs text-secondary mb-1">PRO</div>
                   <div className="text-2xl font-bold text-primary">
                     {formatPrice(proPlan.price)}
+                  </div>
+                  <div className="mt-1 text-xs text-dark-gray/60">
+                    {formatAccessDays(proPlan.access_days)}
                   </div>
                 </div>
               )}
