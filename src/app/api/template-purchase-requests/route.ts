@@ -1,4 +1,5 @@
 import { requireAuth } from "@/lib/auth/middleware";
+import { getEffectivePlanPrice } from "@/lib/plan-pricing";
 import { supabaseAdminServer as supabase } from "@/lib/supabase-admin-server";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest) {
     const { data: plan, error: planError } = await supabase
       .from("template_plans")
       .select(
-        "id, plan, price, shop_template:shop_templates!inner(template_id, is_shop_visible)",
+        "id, plan, price, sale_price, sale_starts_at, sale_ends_at, sale_label, shop_template:shop_templates!inner(template_id, is_shop_visible)",
       )
       .eq("id", plan_id)
       .single();
@@ -154,6 +155,8 @@ export async function POST(request: NextRequest) {
         template_id,
         user_id: userId,
         plan_id,
+        // 신청 시점 금액(세일 중이면 세일가). 승인 시 판매 기록 금액으로 쓰인다.
+        quoted_price: getEffectivePlanPrice(plan).price,
         depositor_name: depositor_name.trim(),
         customer_phone:
           typeof customer_phone === "string" && customer_phone.trim().length > 0

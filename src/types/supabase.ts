@@ -1171,6 +1171,10 @@ export type Database = {
           is_offline_memo: boolean | null;
           plan: string;
           price: number | null;
+          sale_ends_at: string | null;
+          sale_label: string | null;
+          sale_price: number | null;
+          sale_starts_at: string | null;
           shop_template_id: string;
           updated_at: string | null;
         };
@@ -1185,6 +1189,10 @@ export type Database = {
           is_offline_memo?: boolean | null;
           plan?: string;
           price?: number | null;
+          sale_ends_at?: string | null;
+          sale_label?: string | null;
+          sale_price?: number | null;
+          sale_starts_at?: string | null;
           shop_template_id: string;
           updated_at?: string | null;
         };
@@ -1199,6 +1207,10 @@ export type Database = {
           is_offline_memo?: boolean | null;
           plan?: string;
           price?: number | null;
+          sale_ends_at?: string | null;
+          sale_label?: string | null;
+          sale_price?: number | null;
+          sale_starts_at?: string | null;
           shop_template_id?: string;
           updated_at?: string | null;
         };
@@ -1264,6 +1276,7 @@ export type Database = {
           id: string;
           message: string | null;
           plan_id: string | null;
+          quoted_price: number | null;
           status: string;
           template_id: string;
           updated_at: string | null;
@@ -1276,6 +1289,7 @@ export type Database = {
           id?: string;
           message?: string | null;
           plan_id?: string | null;
+          quoted_price?: number | null;
           status?: string;
           template_id: string;
           updated_at?: string | null;
@@ -1288,6 +1302,7 @@ export type Database = {
           id?: string;
           message?: string | null;
           plan_id?: string | null;
+          quoted_price?: number | null;
           status?: string;
           template_id?: string;
           updated_at?: string | null;

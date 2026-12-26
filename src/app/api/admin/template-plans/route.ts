@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth/middleware";
 import { supabaseAdminServer as supabase } from "@/lib/supabase-admin-server";
+import { parsePlanSaleInput } from "@/lib/plan-pricing";
 import { parseAccessDays } from "@/lib/template-access-expiry";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -103,6 +104,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const saleInput = parsePlanSaleInput(body);
+    if (!saleInput.ok) {
+      return NextResponse.json({ error: saleInput.error }, { status: 400 });
+    }
+
     // 동일한 shop_template의 동일한 플랜이 이미 등록되어 있는지 확인
     const { data: existingPlan, error: checkError } = await supabase
       .from("template_plans")
@@ -133,6 +139,7 @@ export async function POST(request: NextRequest) {
         plan,
         price: price ?? null,
         access_days: accessDays.value,
+        ...(saleInput.value ?? {}),
         is_artist: isThumbnailTemplate ? false : Boolean(is_artist),
         is_memo: isThumbnailTemplate ? false : Boolean(is_memo),
         is_multi_schedule: isThumbnailTemplate

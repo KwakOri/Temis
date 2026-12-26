@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import PlanPrice from "@/components/shop/PlanPrice";
 import { TemplateCover } from "@/components/templates/template-cover";
 import { TemplateKindBadge } from "@/components/templates/template-kind-badge";
 import type { ShopTemplateWithPlans } from "@/types/templateDetail";
@@ -13,9 +14,6 @@ interface TemplateDetailContentProps {
   showTransferNotice?: boolean;
   purchaseSection?: ReactNode;
 }
-
-const formatPrice = (price: number | null) =>
-  `₩${(price ?? 0).toLocaleString()}`;
 
 const formatAccessDays = (days: number | null | undefined) =>
   days ? `${days.toLocaleString()}일 이용` : "영구 이용";
@@ -124,9 +122,10 @@ export default function TemplateDetailContent({
               {litePlan && (
                 <div className="p-4 rounded-lg border-2 border-tertiary">
                   <div className="text-xs text-dark-gray/70 mb-1">LITE</div>
-                  <div className="text-2xl font-bold text-dark-gray">
-                    {formatPrice(litePlan.price)}
-                  </div>
+                  <PlanPrice
+                    plan={litePlan}
+                    priceClassName="text-2xl font-bold text-dark-gray"
+                  />
                   <div className="mt-1 text-xs text-dark-gray/60">
                     {formatAccessDays(litePlan.access_days)}
                   </div>
@@ -135,9 +134,10 @@ export default function TemplateDetailContent({
               {proPlan && (
                 <div className="p-4 rounded-lg border-2 border-secondary bg-secondary/20">
                   <div className="text-xs text-secondary mb-1">PRO</div>
-                  <div className="text-2xl font-bold text-primary">
-                    {formatPrice(proPlan.price)}
-                  </div>
+                  <PlanPrice
+                    plan={proPlan}
+                    priceClassName="text-2xl font-bold text-primary"
+                  />
                   <div className="mt-1 text-xs text-dark-gray/60">
                     {formatAccessDays(proPlan.access_days)}
                   </div>
@@ -198,9 +198,11 @@ export default function TemplateDetailContent({
                         >
                           {plan.plan.toUpperCase()}
                         </span>
-                        <span className="text-sm font-bold text-dark-gray">
-                          {formatPrice(plan.price)}
-                        </span>
+                        <PlanPrice
+                          plan={plan}
+                          priceClassName="text-sm font-bold text-dark-gray"
+                          showSaleNote={false}
+                        />
                       </div>
                       {features.length > 0 && (
                         <ul className="list-disc list-inside text-dark-gray/70 space-y-1 text-sm">

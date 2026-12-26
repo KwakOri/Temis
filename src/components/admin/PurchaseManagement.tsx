@@ -178,6 +178,11 @@ export default function PurchaseManagement() {
                         <div className="text-sm font-medium text-gray-900">
                           입금자: {request.depositor_name}
                         </div>
+                        {request.quoted_price != null && (
+                          <div className="text-sm text-gray-700">
+                            신청 금액: ₩{request.quoted_price.toLocaleString()}
+                          </div>
+                        )}
                         <div className="text-sm text-gray-500">
                           {request.user?.name || "이름 없음"}
                         </div>
@@ -275,6 +280,11 @@ export default function PurchaseManagement() {
                       <div className="text-sm font-medium text-gray-900">
                         입금자: {request.depositor_name}
                       </div>
+                      {request.quoted_price != null && (
+                        <div className="text-sm text-gray-700">
+                          신청 금액: ₩{request.quoted_price.toLocaleString()}
+                        </div>
+                      )}
                       <div className="text-xs text-gray-500">
                         {request.user?.name || "이름 없음"}
                       </div>
@@ -377,6 +387,11 @@ export default function PurchaseManagement() {
                         <div className="text-sm font-medium text-gray-900">
                           입금자: {request.depositor_name}
                         </div>
+                        {request.quoted_price != null && (
+                          <div className="text-sm text-gray-700">
+                            신청 금액: ₩{request.quoted_price.toLocaleString()}
+                          </div>
+                        )}
                         <div className="text-sm text-gray-500">
                           {request.user?.name || "이름 없음"}
                         </div>
@@ -432,6 +447,11 @@ export default function PurchaseManagement() {
                       <div className="text-sm font-medium text-gray-900">
                         입금자: {request.depositor_name}
                       </div>
+                      {request.quoted_price != null && (
+                        <div className="text-sm text-gray-700">
+                          신청 금액: ₩{request.quoted_price.toLocaleString()}
+                        </div>
+                      )}
                       <div className="text-xs text-gray-500">
                         {request.user?.name || "이름 없음"}
                       </div>
