@@ -2,6 +2,7 @@
 
 import BackButton from "@/components/BackButton";
 import { TemplateCover } from "@/components/templates/template-cover";
+import PlanPrice from "@/components/shop/PlanPrice";
 import { TemplateKindBadge } from "@/components/templates/template-kind-badge";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -389,12 +390,12 @@ function ShopPageContent() {
                                 <div className="text-xs text-dark-gray/70 mb-1">
                                   LITE
                                 </div>
-                                <div className="text-sm font-bold text-dark-gray">
-                                  ₩
-                                  {template.template_plans
-                                    .find((p) => p.plan === "lite")
-                                    ?.price?.toLocaleString()}
-                                </div>
+                                <PlanPrice
+                                  plan={template.template_plans.find(
+                                    (p) => p.plan === "lite",
+                                  )!}
+                                  priceClassName="text-sm font-bold text-dark-gray"
+                                />
                               </div>
                             )}
                             {template.template_plans.find(
@@ -404,12 +405,12 @@ function ShopPageContent() {
                                 <div className="text-xs text-dark-gray mb-1">
                                   PRO
                                 </div>
-                                <div className="text-sm font-bold text-dark-gray">
-                                  ₩
-                                  {template.template_plans
-                                    .find((p) => p.plan === "pro")
-                                    ?.price?.toLocaleString()}
-                                </div>
+                                <PlanPrice
+                                  plan={template.template_plans.find(
+                                    (p) => p.plan === "pro",
+                                  )!}
+                                  priceClassName="text-sm font-bold text-dark-gray"
+                                />
                               </div>
                             )}
                           </div>

@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth/middleware";
 import { supabaseAdminServer as supabase } from "@/lib/supabase-admin-server";
 import { Tables } from "@/types/supabase";
 import { parseAccessDays } from "@/lib/template-access-expiry";
+import { parsePlanSaleInput } from "@/lib/plan-pricing";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function PATCH(
@@ -102,6 +103,14 @@ export async function PATCH(
         );
       }
       updateData.access_days = accessDays.value;
+    }
+
+    const saleInput = parsePlanSaleInput(body);
+    if (!saleInput.ok) {
+      return NextResponse.json({ error: saleInput.error }, { status: 400 });
+    }
+    if (saleInput.value) {
+      Object.assign(updateData, saleInput.value);
     }
 
     if (isThumbnailTemplate) {

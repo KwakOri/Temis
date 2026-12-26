@@ -57,11 +57,122 @@ interface ProductForm {
   proPrice: number;
   /** 구매 승인 시 주는 이용 기간(일). null = 영구. 공개 템플릿만. */
   accessDays: number | null;
+  sale: SaleForm;
   features: string[];
   requirements: string;
   purchase_instructions: string;
   templateOptions: PlanOptions;
 }
+
+/** 기간 세일 입력값. 시각은 한국 시간 datetime-local 문자열(YYYY-MM-DDTHH:mm). */
+interface SaleForm {
+  enabled: boolean;
+  litePrice: number | null;
+  proPrice: number | null;
+  startsAt: string;
+  endsAt: string;
+  label: string;
+}
+
+const emptySaleForm: SaleForm = {
+  enabled: false,
+  litePrice: null,
+  proPrice: null,
+  startsAt: "",
+  endsAt: "",
+  label: "",
+};
+
+const toKstInputValue = (iso: string | null | undefined) => {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  return new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 16);
+};
+
+const fromKstInputValue = (value: string) => {
+  if (!value) return null;
+  const ms = Date.parse(`${value}:00+09:00`);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+};
+
+const saleFormFromPlans = (
+  litePlan: Partial<TemplatePlanSaleFields> | undefined,
+  proPlan: Partial<TemplatePlanSaleFields> | undefined,
+): SaleForm => {
+  const source = proPlan?.sale_price != null ? proPlan : litePlan;
+  if (!source || source.sale_price == null) {
+    return emptySaleForm;
+  }
+  return {
+    enabled: true,
+    litePrice: litePlan?.sale_price ?? null,
+    proPrice: proPlan?.sale_price ?? null,
+    startsAt: toKstInputValue(source.sale_starts_at),
+    endsAt: toKstInputValue(source.sale_ends_at),
+    label: source.sale_label ?? "",
+  };
+};
+
+interface TemplatePlanSaleFields {
+  sale_price: number | null;
+  sale_starts_at: string | null;
+  sale_ends_at: string | null;
+  sale_label: string | null;
+}
+
+/** 플랜 하나에 저장할 세일 값. 세일을 끄거나 그 플랜 세일가가 비면 전부 null. */
+const buildPlanSaleFields = (
+  sale: SaleForm,
+  salePrice: number | null,
+): TemplatePlanSaleFields => {
+  const startsAt = fromKstInputValue(sale.startsAt);
+  const endsAt = fromKstInputValue(sale.endsAt);
+  if (!sale.enabled || salePrice === null || !startsAt || !endsAt) {
+    return {
+      sale_price: null,
+      sale_starts_at: null,
+      sale_ends_at: null,
+      sale_label: null,
+    };
+  }
+  return {
+    sale_price: salePrice,
+    sale_starts_at: startsAt,
+    sale_ends_at: endsAt,
+    sale_label: sale.label.trim() || null,
+  };
+};
+
+/** 오늘 0시(한국 시간) */
+const defaultSaleStart = () =>
+  `${toKstInputValue(new Date().toISOString()).slice(0, 10)}T00:00`;
+
+/** 7일 뒤 0시(한국 시간) = 시작일 포함 7일 */
+const defaultSaleEnd = () =>
+  `${toKstInputValue(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()).slice(0, 10)}T00:00`;
+
+/** 세일 입력 검사. 문제 있으면 안내 문구, 없으면 null. */
+const validateSaleForm = (
+  sale: SaleForm,
+  litePrice: number | null,
+  proPrice: number,
+): string | null => {
+  if (!sale.enabled) return null;
+  const startsAt = fromKstInputValue(sale.startsAt);
+  const endsAt = fromKstInputValue(sale.endsAt);
+  if (!startsAt || !endsAt) return "세일 시작·종료 시각을 모두 넣어 주세요.";
+  if (Date.parse(endsAt) <= Date.parse(startsAt))
+    return "세일 종료 시각은 시작 시각보다 뒤여야 합니다.";
+  const liteSale = litePrice === null ? null : sale.litePrice;
+  if (sale.proPrice === null && liteSale === null)
+    return "세일가를 하나 이상 넣어 주세요.";
+  if (sale.proPrice !== null && sale.proPrice >= proPrice)
+    return "PRO 세일가는 정가보다 낮아야 합니다.";
+  if (liteSale !== null && litePrice !== null && liteSale >= litePrice)
+    return "LITE 세일가는 정가보다 낮아야 합니다.";
+  return null;
+};
 
 const defaultPlanOptions: PlanOptions = {
   is_artist: false,
@@ -239,6 +350,7 @@ function TemplateProductEditorContent() {
     litePrice: null,
     proPrice: 25000,
     accessDays: null,
+    sale: emptySaleForm,
     features: [
       "고화질 시간표 템플릿",
       "커스터마이징 가능한 소스 파일",
@@ -248,6 +360,11 @@ function TemplateProductEditorContent() {
     purchase_instructions: "결제 확인 후 1-2일 이내 권한 부여",
     templateOptions: defaultPlanOptions,
   });
+  const updateSale = (patch: Partial<SaleForm>) =>
+    setProductFormData((prev) => ({
+      ...prev,
+      sale: { ...prev.sale, ...patch },
+    }));
   const [selectedArtistIds, setSelectedArtistIds] = useState<string[]>([]);
   const [primaryArtistId, setPrimaryArtistId] = useState<string | null>(null);
   const [artistSearchTerm, setArtistSearchTerm] = useState("");
@@ -366,7 +483,8 @@ function TemplateProductEditorContent() {
             detailed_description: "",
             litePrice: null,
             proPrice: 25000,
-    accessDays: null,
+            accessDays: null,
+            sale: emptySaleForm,
             features: [
               "고화질 시간표 템플릿",
               "커스터마이징 가능한 소스 파일",
@@ -400,6 +518,7 @@ function TemplateProductEditorContent() {
           litePrice: litePlan?.price ?? null,
           proPrice: proPlan?.price ?? litePlan?.price ?? 25000,
           accessDays: proPlan?.access_days ?? litePlan?.access_days ?? null,
+          sale: saleFormFromPlans(litePlan, proPlan),
           features: product.features || [],
           requirements: product.requirements || "",
           purchase_instructions: product.purchase_instructions || "",
@@ -604,6 +723,10 @@ function TemplateProductEditorContent() {
               plan: "lite" as const,
               price: productFormData.litePrice,
               access_days: planAccessDays,
+              ...buildPlanSaleFields(
+                productFormData.sale,
+                productFormData.sale.litePrice,
+              ),
               created_at: now,
               updated_at: now,
               ...previewOptions,
@@ -615,6 +738,10 @@ function TemplateProductEditorContent() {
         plan: "pro",
         price: productFormData.proPrice,
         access_days: planAccessDays,
+        ...buildPlanSaleFields(
+          productFormData.sale,
+          productFormData.sale.proPrice,
+        ),
         created_at: now,
         updated_at: now,
         ...previewOptions,
@@ -718,6 +845,16 @@ function TemplateProductEditorContent() {
     e.preventDefault();
     if (!template) return;
 
+    const saleError = validateSaleForm(
+      productFormData.sale,
+      isThumbnailProduct ? null : productFormData.litePrice,
+      productFormData.proPrice,
+    );
+    if (saleError) {
+      alert(saleError);
+      return;
+    }
+
     try {
       const product = template.shop_templates?.[0];
       const isEditing = !!product;
@@ -766,6 +903,14 @@ function TemplateProductEditorContent() {
         await AdminTemplateService.getTemplatePlans(shopTemplateId);
       const proPlan = plans.find((p) => p.plan === "pro");
       const litePlan = plans.find((p) => p.plan === "lite");
+      const proSaleFields = buildPlanSaleFields(
+        productFormData.sale,
+        productFormData.sale.proPrice,
+      );
+      const liteSaleFields = buildPlanSaleFields(
+        productFormData.sale,
+        productFormData.sale.litePrice,
+      );
 
       if (proPlan) {
         await updatePlanMutation.mutateAsync({
@@ -773,6 +918,7 @@ function TemplateProductEditorContent() {
           data: {
             price: productFormData.proPrice,
             access_days: submitAccessDays,
+            ...proSaleFields,
             ...normalizedOptions,
           },
         });
@@ -781,7 +927,8 @@ function TemplateProductEditorContent() {
           shop_template_id: shopTemplateId,
           plan: "pro",
           price: productFormData.proPrice,
-            access_days: submitAccessDays,
+          access_days: submitAccessDays,
+          ...proSaleFields,
           ...normalizedOptions,
         });
       }
@@ -797,6 +944,7 @@ function TemplateProductEditorContent() {
             data: {
               price: productFormData.litePrice,
               access_days: submitAccessDays,
+              ...liteSaleFields,
               ...normalizedOptions,
             },
           });
@@ -805,7 +953,8 @@ function TemplateProductEditorContent() {
             shop_template_id: shopTemplateId,
             plan: "lite",
             price: productFormData.litePrice,
-              access_days: submitAccessDays,
+            access_days: submitAccessDays,
+            ...liteSaleFields,
             ...normalizedOptions,
           });
         }
@@ -1457,6 +1606,124 @@ function TemplateProductEditorContent() {
                     </p>
                   </div>
                 )}
+
+                <div className="mt-4 rounded-lg border border-[#E8D8CB] bg-white p-3">
+                  <label className="flex items-center gap-2 text-sm font-medium text-[#3B3028]">
+                    <input
+                      type="checkbox"
+                      checked={productFormData.sale.enabled}
+                      onChange={(e) =>
+                        updateSale(
+                          e.target.checked
+                            ? {
+                                enabled: true,
+                                startsAt:
+                                  productFormData.sale.startsAt ||
+                                  defaultSaleStart(),
+                                endsAt:
+                                  productFormData.sale.endsAt ||
+                                  defaultSaleEnd(),
+                              }
+                            : { enabled: false },
+                        )
+                      }
+                    />
+                    기간 세일
+                  </label>
+                  <p className="mt-1 text-xs text-[#7A685A]">
+                    기간 동안 상점에 정가를 줄 긋고 세일가로 보여 주며, 그 사이
+                    들어온 구매 신청은 세일가로 판매 기록됩니다. 기간이 끝나면
+                    저절로 정가로 돌아갑니다. 시각은 한국 시간입니다.
+                  </p>
+                  {productFormData.sale.enabled && (
+                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {!isThumbnailProduct &&
+                        productFormData.litePrice !== null && (
+                          <div>
+                            <label className="block text-xs font-medium text-[#6E5A4D] mb-1">
+                              LITE 세일가 (원)
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={productFormData.sale.litePrice ?? ""}
+                              onChange={(e) =>
+                                updateSale({
+                                  litePrice:
+                                    e.target.value === ""
+                                      ? null
+                                      : parseInt(e.target.value, 10) || 0,
+                                })
+                              }
+                              className="w-full px-3 py-2 border border-[#DCC7B7] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#E6AD82]/35 focus:border-[#D7925C]"
+                              placeholder="비우면 정가"
+                            />
+                          </div>
+                        )}
+                      <div>
+                        <label className="block text-xs font-medium text-[#6E5A4D] mb-1">
+                          PRO 세일가 (원)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={productFormData.sale.proPrice ?? ""}
+                          onChange={(e) =>
+                            updateSale({
+                              proPrice:
+                                e.target.value === ""
+                                  ? null
+                                  : parseInt(e.target.value, 10) || 0,
+                            })
+                          }
+                          className="w-full px-3 py-2 border border-[#DCC7B7] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#E6AD82]/35 focus:border-[#D7925C]"
+                          placeholder="비우면 정가"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#6E5A4D] mb-1">
+                          세일 시작
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={productFormData.sale.startsAt}
+                          onChange={(e) =>
+                            updateSale({ startsAt: e.target.value })
+                          }
+                          className="w-full px-3 py-2 border border-[#DCC7B7] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#E6AD82]/35 focus:border-[#D7925C]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#6E5A4D] mb-1">
+                          세일 종료 (이 시각 전까지)
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={productFormData.sale.endsAt}
+                          onChange={(e) =>
+                            updateSale({ endsAt: e.target.value })
+                          }
+                          className="w-full px-3 py-2 border border-[#DCC7B7] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#E6AD82]/35 focus:border-[#D7925C]"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-medium text-[#6E5A4D] mb-1">
+                          세일 문구
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={40}
+                          value={productFormData.sale.label}
+                          onChange={(e) =>
+                            updateSale({ label: e.target.value })
+                          }
+                          className="w-full px-3 py-2 border border-[#DCC7B7] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#E6AD82]/35 focus:border-[#D7925C]"
+                          placeholder="예: 신작 특가"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 {!isThumbnailProduct ? (
                   <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5">

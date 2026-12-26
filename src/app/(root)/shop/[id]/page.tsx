@@ -2,9 +2,11 @@
 
 import BackButton from "@/components/BackButton";
 import TemplateDetailContent from "@/components/shop/TemplateDetailContent";
+import PlanPrice from "@/components/shop/PlanPrice";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePurchaseHistory } from "@/hooks/query/usePurchaseHistory";
 import { useUserTemplateAccess } from "@/hooks/query/useShop";
+import { getEffectivePlanPrice } from "@/lib/plan-pricing";
 import {
   useSubmitPurchaseRequest,
   useTemplateDetail,
@@ -278,7 +280,9 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
   const selectedPlan = template.template_plans?.find(
     (p) => p.plan === formData.plan,
   );
-  const selectedPrice = selectedPlan?.price ?? 0;
+  const selectedPrice = selectedPlan
+    ? getEffectivePlanPrice(selectedPlan).price
+    : 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -337,12 +341,12 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                     }`}
                   >
                     <div className="text-xs text-dark-gray/70 mb-1">LITE</div>
-                    <div className="text-lg font-bold text-dark-gray">
-                      ₩
-                      {template.template_plans
-                        ?.find((p) => p.plan === "lite")
-                        ?.price?.toLocaleString()}
-                    </div>
+                    <PlanPrice
+                      plan={template.template_plans.find(
+                        (p) => p.plan === "lite",
+                      )!}
+                      priceClassName="text-lg font-bold text-dark-gray"
+                    />
                   </button>
                 )}
                 {template.template_plans?.find((p) => p.plan === "pro") && (
@@ -358,12 +362,12 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                     }`}
                   >
                     <div className="text-xs text-secondary mb-1">PRO</div>
-                    <div className="text-lg font-bold text-primary">
-                      ₩
-                      {template.template_plans
-                        ?.find((p) => p.plan === "pro")
-                        ?.price?.toLocaleString()}
-                    </div>
+                    <PlanPrice
+                      plan={template.template_plans.find(
+                        (p) => p.plan === "pro",
+                      )!}
+                      priceClassName="text-lg font-bold text-primary"
+                    />
                   </button>
                 )}
               </div>
