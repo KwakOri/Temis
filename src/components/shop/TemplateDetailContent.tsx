@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { TemplateCover } from "@/components/templates/template-cover";
 import { TemplateKindBadge } from "@/components/templates/template-kind-badge";
 import type { ShopTemplateWithPlans } from "@/types/templateDetail";
-import { getTemplateUseHref } from "@/utils/template-links";
 import {
   resolveConsumerTemplateCover,
   resolveConsumerTemplateKind,
@@ -74,11 +73,6 @@ export default function TemplateDetailContent({
     thumbnailUrl: template.templates.thumbnail_url,
     studioPreviewUrl: template.templates.studio_preview_url,
   });
-  const executionHref = getTemplateUseHref(
-    template.templates.id,
-    template.templates.template_engine,
-    template.templates.template_kind,
-  );
   const kindDescription =
     templateKind === "thumbnail"
       ? "공개된 텍스트와 이미지를 입력해 PNG로 다운로드하는 썸네일 템플릿입니다."
@@ -131,9 +125,6 @@ export default function TemplateDetailContent({
               {templateKind === "thumbnail" ? "썸네일" : "시간표"} 만들기로
               이동해 사용할 수 있습니다.
             </p>
-            <code className="mt-3 block rounded-lg bg-dark-gray/5 px-3 py-2 text-xs text-dark-gray/70 break-all">
-              {executionHref}
-            </code>
           </div>
 
           <div className="border-t border-tertiary pt-6">
