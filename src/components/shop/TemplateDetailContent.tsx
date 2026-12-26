@@ -119,15 +119,6 @@ export default function TemplateDetailContent({
           </div>
 
           <div className="border-t border-tertiary pt-6">
-            <h3 className="font-semibold mb-3 text-dark-gray">사용 경로</h3>
-            <p className="text-sm text-dark-gray/70 leading-relaxed">
-              구매가 완료되면 마이페이지에서{" "}
-              {templateKind === "thumbnail" ? "썸네일" : "시간표"} 만들기로
-              이동해 사용할 수 있습니다.
-            </p>
-          </div>
-
-          <div className="border-t border-tertiary pt-6">
             <h3 className="font-semibold mb-3 text-dark-gray">플랜 선택</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {litePlan && (
