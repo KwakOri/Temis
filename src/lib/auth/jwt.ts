@@ -158,7 +158,9 @@ export async function getCurrentUserId(request?: NextRequest): Promise<number | 
       return null;
     }
 
-    const payload = await verifyJWT(token);
+    // 세션 토큰은 DB 사용자 존재·token_version까지 확인 (순환 import 방지용 동적 import)
+    const { verifySessionToken } = await import('./session');
+    const payload = await verifySessionToken(token);
     return payload ? Number(payload.userId) : null;
   } catch (error) {
     console.error('Error getting current user ID:', error);

@@ -1794,6 +1794,7 @@ export type Database = {
           name: string;
           password: string;
           role: string | null;
+          token_version?: number;
           twitter_access_token: string | null;
           twitter_access_token_secret: string | null;
           twitter_connected_at: string | null;
@@ -1808,6 +1809,7 @@ export type Database = {
           name: string;
           password: string;
           role?: string | null;
+          token_version?: number;
           twitter_access_token?: string | null;
           twitter_access_token_secret?: string | null;
           twitter_connected_at?: string | null;
@@ -1822,6 +1824,7 @@ export type Database = {
           name?: string;
           password?: string;
           role?: string | null;
+          token_version?: number;
           twitter_access_token?: string | null;
           twitter_access_token_secret?: string | null;
           twitter_connected_at?: string | null;

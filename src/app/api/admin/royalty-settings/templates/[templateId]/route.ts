@@ -4,6 +4,7 @@ import { GetTemplateProductRoyaltySettingsResponse } from "@/types/admin";
 import { Tables } from "@/types/supabase";
 import { NextRequest, NextResponse } from "next/server";
 import { parseRoyaltyRuleInput } from "../../../royalties/_lib";
+import { isUuid } from "@/lib/postgrest-filter";
 
 interface RouteParams {
   params: Promise<{
@@ -20,6 +21,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
   try {
     const { templateId } = await params;
+
+    // .or() 필터 문자열에 들어가므로 UUID 형식만 허용
+    if (!isUuid(templateId)) {
+      return NextResponse.json(
+        { error: "유효한 템플릿 ID가 필요합니다." },
+        { status: 400 }
+      );
+    }
 
     const { data: relations, error: relationsError } = await supabase
       .from("template_artists")

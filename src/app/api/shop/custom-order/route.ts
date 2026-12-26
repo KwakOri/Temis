@@ -1,6 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import { getCurrentUserId } from "@/lib/auth/jwt";
+import { linkOwnedFilesToTimetableOrder } from "@/lib/custom-timetable-order-files";
 import { getTimetableOrderIntakeStatus } from "@/services/server/customOrderIntakeService";
+import { computeTimetableOrderPrice } from "@/services/server/customOrderPricing";
 import {
   hasConflictingOtherOptions,
   normalizeOtherOptionValue,
@@ -27,7 +29,6 @@ export async function POST(request: NextRequest) {
     // 요청 본문 파싱
     const body = await request.json();
     const {
-      priceQuoted,
       youtubeSnsAddress,
       emailDiscord,
       orderRequirements,
@@ -88,6 +89,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 견적은 서버에서 옵션으로 다시 계산한다(클라이언트 priceQuoted는 무시).
+    const serverPriceQuoted = await computeTimetableOrderPrice({
+      requiredArea,
+      selectedOptions: selectedOptionsInput,
+      fastDelivery,
+      externalContract,
+    });
+
     // 데이터베이스에 주문 정보 저장 (옵션은 영어 value로 저장)
     const { data: order, error } = await supabase
       .from("custom_timetable_orders")
@@ -99,7 +108,7 @@ export async function POST(request: NextRequest) {
         has_character_images: hasCharacterImages,
         wants_omakase: wantsOmakase,
         design_keywords: designKeywords,
-        price_quoted: priceQuoted,
+        price_quoted: serverPriceQuoted,
         selected_options: selectedOptionValues,
         depositor_name: depositorName,
         status: "pending",
@@ -118,43 +127,21 @@ export async function POST(request: NextRequest) {
     // 주문 생성 성공 후 기존 파일들을 주문과 연결
 
     try {
-      // 캐릭터 이미지 파일들을 주문과 연결
-      if (characterImageFileIds && characterImageFileIds.length > 0) {
-        const { error: characterError } = await supabase
-          .from("files")
-          .update({
-            order_id: order.id,
-            file_category: "character_image",
-          })
-          .in("id", characterImageFileIds);
+      // 캐릭터 이미지 파일들을 주문과 연결 (본인이 올린 파일만)
+      await linkOwnedFilesToTimetableOrder({
+        fileIds: characterImageFileIds,
+        orderId: order.id,
+        userId,
+        fileCategory: "character_image",
+      });
 
-        if (characterError) {
-          console.error(
-            "📁 [Shop API] Character files linking error:",
-            characterError
-          );
-          throw characterError;
-        }
-      }
-
-      // 레퍼런스 파일들을 주문과 연결
-      if (referenceFileIds && referenceFileIds.length > 0) {
-        const { error: referenceError } = await supabase
-          .from("files")
-          .update({
-            order_id: order.id,
-            file_category: "reference",
-          })
-          .in("id", referenceFileIds);
-
-        if (referenceError) {
-          console.error(
-            "📁 [Shop API] Reference files linking error:",
-            referenceError
-          );
-          throw referenceError;
-        }
-      }
+      // 레퍼런스 파일들을 주문과 연결 (본인이 올린 파일만)
+      await linkOwnedFilesToTimetableOrder({
+        fileIds: referenceFileIds,
+        orderId: order.id,
+        userId,
+        fileCategory: "reference",
+      });
     } catch (fileUploadError) {
       console.error("File upload error:", fileUploadError);
       // 파일 업로드 실패 시에도 주문은 유지하고 경고 메시지만 전달
@@ -239,7 +226,6 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const {
       orderId,
-      priceQuoted,
       youtubeSnsAddress,
       emailDiscord,
       orderRequirements,
@@ -309,6 +295,30 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // 견적은 서버에서 다시 계산한다(클라이언트 priceQuoted는 무시). 옵션이
+    // 그대로면 기존 견적(관리자가 고쳐 둔 값 포함)을 건드리지 않는다.
+    const sortedOptions = (values: string[]) =>
+      [...values].map(normalizeOtherOptionValue).sort().join("\u0000");
+    const optionsChanged =
+      sortedOptions(selectedOptionValues) !==
+      sortedOptions(
+        Array.isArray(existingOrder.selected_options)
+          ? existingOrder.selected_options.filter(
+              (value): value is string => typeof value === "string"
+            )
+          : []
+      );
+    const priceUpdate = optionsChanged
+      ? {
+          price_quoted: await computeTimetableOrderPrice({
+            requiredArea,
+            selectedOptions: selectedOptionsInput,
+            fastDelivery,
+            externalContract,
+          }),
+        }
+      : {};
+
     // 주문 업데이트 (옵션은 영어 value로 저장)
     const { data: updatedOrder, error: updateError } = await supabase
       .from("custom_timetable_orders")
@@ -319,7 +329,7 @@ export async function PUT(request: NextRequest) {
         has_character_images: hasCharacterImages,
         wants_omakase: wantsOmakase,
         design_keywords: designKeywords,
-        price_quoted: priceQuoted,
+        ...priceUpdate,
         selected_options: selectedOptionValues,
         depositor_name: depositorName,
         updated_at: new Date().toISOString(),
@@ -338,41 +348,20 @@ export async function PUT(request: NextRequest) {
 
     // 업로드된 파일들을 주문과 연결
     try {
-      if (characterImageFileIds && characterImageFileIds.length > 0) {
-        const { error: characterError } = await supabase
-          .from("files")
-          .update({
-            order_id: orderId,
-            file_category: "character_image",
-          })
-          .in("id", characterImageFileIds);
+      // 본인이 올린 파일만 연결 (orderId는 위에서 본인 주문임을 확인한 값)
+      await linkOwnedFilesToTimetableOrder({
+        fileIds: characterImageFileIds,
+        orderId: existingOrder.id,
+        userId,
+        fileCategory: "character_image",
+      });
 
-        if (characterError) {
-          console.error(
-            "📁 [Shop API] Character files linking error:",
-            characterError
-          );
-          throw characterError;
-        }
-      }
-
-      if (referenceFileIds && referenceFileIds.length > 0) {
-        const { error: referenceError } = await supabase
-          .from("files")
-          .update({
-            order_id: orderId,
-            file_category: "reference",
-          })
-          .in("id", referenceFileIds);
-
-        if (referenceError) {
-          console.error(
-            "📁 [Shop API] Reference files linking error:",
-            referenceError
-          );
-          throw referenceError;
-        }
-      }
+      await linkOwnedFilesToTimetableOrder({
+        fileIds: referenceFileIds,
+        orderId: existingOrder.id,
+        userId,
+        fileCategory: "reference",
+      });
     } catch (fileLinkError) {
       console.error("File linking error:", fileLinkError);
       return NextResponse.json(

@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth/middleware";
+import { toSafeIlikePattern } from "@/lib/postgrest-filter";
 import { supabaseAdminServer as supabase } from "@/lib/supabase-admin-server";
 import { TablesInsert } from "@/types/supabase";
 import { NextRequest, NextResponse } from "next/server";
@@ -69,8 +70,9 @@ export async function GET(request: NextRequest) {
       query = query.eq("is_active", false);
     }
 
-    if (search && search.trim().length > 0) {
-      const term = `%${search.trim()}%`;
+    // 검색어는 .or() 필터 문자열에 들어가므로 구분 문자를 제거
+    const term = toSafeIlikePattern(search);
+    if (term) {
       query = query.or(`name.ilike.${term},bio.ilike.${term}`);
     }
 

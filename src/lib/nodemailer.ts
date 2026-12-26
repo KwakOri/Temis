@@ -1,16 +1,16 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 
 /**
  * Nodemailer 서비스 클래스
  * Gmail SMTP를 사용한 이메일 발송
  */
 export class NodemailerService {
-  private static transporter: nodemailer.Transporter | null = null;
+  private static transporter: Transporter | null = null;
 
   /**
    * SMTP 설정 및 연결 생성
    */
-  private static createTransporter(): nodemailer.Transporter {
+  private static createTransporter(): Transporter {
     if (this.transporter) {
       return this.transporter;
     }

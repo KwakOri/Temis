@@ -1,3 +1,4 @@
+import { toSafeIlikePattern } from "@/lib/postgrest-filter";
 import { supabase } from "@/lib/supabase";
 import { Tables } from "@/types/supabase";
 import { Team, TeamMember, TeamMemberWithUser, TeamWithMembers } from "@/types/team-timetable";
@@ -283,11 +284,17 @@ export class TeamService {
    * 사용자 검색 (팀 멤버 추가 시 사용)
    */
   static async searchUsers(query: string): Promise<Pick<Tables<"users">, "id" | "name" | "email">[]> {
+    // 검색어는 .or() 필터 문자열에 들어가므로 구분 문자를 제거 (다른 열 조건 주입 방지)
+    const pattern = toSafeIlikePattern(query);
+    if (!pattern) {
+      return [];
+    }
+
     try {
       const { data, error } = await supabase
         .from("users")
         .select("id, name, email")
-        .or(`name.ilike.%${query}%,email.ilike.%${query}%`)
+        .or(`name.ilike.${pattern},email.ilike.${pattern}`)
         .limit(10);
 
       if (error) {

@@ -86,10 +86,7 @@ export async function GET(request: NextRequest) {
     console.error("Error checking team template access:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to check template access",
+        error: "Failed to check template access",
       },
       { status: 500 }
     );

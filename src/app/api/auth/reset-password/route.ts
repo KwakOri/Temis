@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/auth/rate-limit";
 import { TokenService } from "@/lib/token";
 import { UserService } from "@/lib/supabase";
 import { hashPassword } from "@/lib/auth/password";
+import { revokeUserSessions } from "@/lib/auth/session";
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,6 +30,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "비밀번호는 8자 이상이어야 합니다." },
         { status: 400 }
+      );
+    }
+
+    // 요청 횟수 제한 (IP 기준, 토큰 대입 방지)
+    const rateLimit = await checkRateLimit({
+      action: "reset_password",
+      keys: [`ip:${getClientIp(request)}`],
+      limit: 10,
+      windowSeconds: 15 * 60,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." },
+        { status: 429 }
       );
     }
 
@@ -65,6 +81,9 @@ export async function POST(request: NextRequest) {
 
     // 토큰 사용 처리
     await TokenService.markTokenAsUsed(token);
+
+    // 비밀번호 변경 전에 발급된 로그인 토큰 모두 무효화
+    await revokeUserSessions(user.id);
 
     return NextResponse.json(
       {

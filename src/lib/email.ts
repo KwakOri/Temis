@@ -36,8 +36,7 @@ export class EmailService {
   }
 
   /**
-   * API를 통한 이메일 발송
-   * 모든 이메일 발송은 API 라우터를 통해서만 처리
+   * 이메일 발송 (서버 전용, NodemailerService 직접 호출)
    */
   private static async sendEmail(
     to: string,
@@ -46,41 +45,19 @@ export class EmailService {
     type: "password_reset" | "signup_invite" | "welcome" | "template_access_granted"
   ): Promise<boolean> {
     try {
-      // 서버 사이드에서는 직접 NodemailerService 호출
-      if (typeof window === "undefined") {
-        const result = await NodemailerService.sendEmail({
-          to,
-          subject,
-          html: htmlContent,
-          type,
-        });
-        return result.success;
-      }
-
-      // 클라이언트 사이드에서는 API 호출 (실제로는 사용되지 않아야 함)
-      const baseUrl = this.getBaseUrl();
-      const apiUrl = `${baseUrl}/api/email/send`;
-
-      const response = await fetch(apiUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          to,
-          subject,
-          html: htmlContent,
-          type,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.text();
-        console.error("API response not OK:", response.status, errorData);
+      // 메일은 서버에서만 발송 (공개 발송 API /api/email/send는 제거됨)
+      if (typeof window !== "undefined") {
+        console.error("EmailService는 서버에서만 사용할 수 있습니다.");
         return false;
       }
 
-      return true;
+      const result = await NodemailerService.sendEmail({
+        to,
+        subject,
+        html: htmlContent,
+        type,
+      });
+      return result.success;
     } catch (error) {
       console.error("Error sending email:", error);
       return false;

@@ -1,7 +1,9 @@
 import { getCurrentUserId, signJWT } from "@/lib/auth/jwt";
 import {
+  getUploadStorageName,
   getUploadValidationOptions,
   isUploadType,
+  normalizeMimeType,
   validateFiles,
   type UploadFileMetadata,
   type UploadType,
@@ -34,7 +36,7 @@ function parseUploadRequest(body: unknown): PresignUploadRequest | null {
     .map((file) => ({
       name: String((file as UploadFileMetadata).name || ""),
       size: Number((file as UploadFileMetadata).size || 0),
-      type: String((file as UploadFileMetadata).type || ""),
+      type: normalizeMimeType(String((file as UploadFileMetadata).type || "")),
     }));
 
   if (normalizedFiles.length !== files.length) {
@@ -78,10 +80,14 @@ export async function POST(request: NextRequest) {
 
     const uploads = await Promise.all(
       uploadRequest.files.map(async (file) => {
+        // 키 확장자는 MIME에서 만들고, 크기와 Content-Type을 서명에 넣어
+        // 신고와 다른 PUT은 R2가 거부하게 한다.
         const { fileKey, uploadUrl } = await createPresignedUploadUrl(
-          file.name,
+          getUploadStorageName(file.type),
           file.type,
-          `uploads/custom-orders/${uploadRequest.type}`
+          `uploads/custom-orders/${uploadRequest.type}`,
+          5 * 60,
+          { contentLength: file.size, enforceContentType: true }
         );
 
         const token = await signJWT(

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/auth/rate-limit";
 import { UserService } from "@/lib/supabase";
 import { TokenService } from "@/lib/token";
 import { EmailService } from "@/lib/email";
@@ -22,6 +23,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "올바른 이메일 형식이 아닙니다." },
         { status: 400 }
+      );
+    }
+
+    // 요청 횟수 제한 (IP·이메일 기준, 메일 폭탄 방지)
+    const rateLimit = await checkRateLimit({
+      action: "forgot_password",
+      keys: [`ip:${getClientIp(request)}`, `email:${email.trim().toLowerCase()}`],
+      limit: 5,
+      windowSeconds: 60 * 60,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." },
+        { status: 429 }
       );
     }
 

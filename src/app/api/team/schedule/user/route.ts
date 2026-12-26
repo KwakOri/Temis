@@ -1,5 +1,8 @@
 import { getCurrentUserId } from "@/lib/auth/jwt";
-import { teamScheduleService } from "@/services/server/teamScheduleService";
+import {
+  TeamScheduleError,
+  teamScheduleService,
+} from "@/services/server/teamScheduleService";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -33,8 +36,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(schedule);
   } catch (error) {
     console.error("Error fetching user team schedule:", error);
+    if (error instanceof TeamScheduleError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "사용자 팀 시간표를 가져오는데 실패했습니다." },
+      { error: "사용자 팀 시간표를 가져오는데 실패했습니다." },
       { status: 500 }
     );
   }

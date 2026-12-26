@@ -1,16 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { getFileUrl } from '@/lib/r2';
-import jwt from 'jsonwebtoken';
+import { getFileViewUrl } from '@/lib/file-utils';
+import { verifySessionToken } from '@/lib/auth/session';
 import { cookies } from 'next/headers';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
-
-interface JWTPayload {
-  userId: string;
-  email: string;
-  name: string;
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,7 +16,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET) as JWTPayload;
+    // 세션 검증 (DB 사용자 존재·token_version, role은 DB 현재 값)
+    const decoded = await verifySessionToken(token);
+    if (!decoded) {
+      return NextResponse.json({ error: '유효하지 않은 인증 토큰입니다.' }, { status: 401 });
+    }
 
     const { fileIds } = await request.json();
     
@@ -37,7 +34,7 @@ export async function POST(request: NextRequest) {
       .from('files')
       .select('id, file_key, original_name, file_size, mime_type, created_at')
       .in('id', fileIds)
-      .eq('created_by', parseInt(decoded.userId, 10));
+      .eq('created_by', Number(decoded.userId));
 
     if (error) {
       console.error('📂 [Files API] Database error:', error);
@@ -47,7 +44,7 @@ export async function POST(request: NextRequest) {
     // URL 추가
     const filesWithUrls = files.map(file => ({
       ...file,
-      url: getFileUrl(file.file_key)
+      url: getFileViewUrl(file.id)
     }));
 
 

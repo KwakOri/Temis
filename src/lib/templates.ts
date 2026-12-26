@@ -1,5 +1,6 @@
 import { activeTemplateAccessFilter } from "@/lib/template-access-expiry";
 import { JWTPayload } from "@/lib/auth/jwt";
+import { isAdminEmail } from "@/lib/auth/session";
 import { Tables, TablesInsert, TablesUpdate } from "@/types/supabase";
 // This module is only imported from server API routes (never bundled into the
 // browser). It uses the service-role client so template_access/templates reads
@@ -194,11 +195,7 @@ export class TemplateService {
     isAdmin: boolean;
     reason: "admin_access" | "template_access" | "no_access";
   }> {
-    const adminEmails =
-      process.env.ADMIN_EMAILS?.split(",").map((email) => email.trim()) || [];
-    const isAdmin =
-      user.role === "admin" ||
-      Boolean(user.email && adminEmails.includes(user.email));
+    const isAdmin = user.role === "admin" || isAdminEmail(user.email);
 
     if (isAdmin) {
       return { hasAccess: true, isAdmin: true, reason: "admin_access" };

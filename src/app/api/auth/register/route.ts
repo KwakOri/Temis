@@ -1,4 +1,5 @@
 import { hashPassword, signJWT, validatePasswordStrength } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/auth/rate-limit";
 import { EmailService } from "@/lib/email";
 import { UserService } from "@/lib/supabase";
 import { TokenService } from "@/lib/token";
@@ -14,6 +15,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "이메일, 비밀번호, 이름을 모두 입력해주세요." },
         { status: 400 }
+      );
+    }
+
+    // 요청 횟수 제한 (IP 기준)
+    const rateLimit = await checkRateLimit({
+      action: "register_invite",
+      keys: [`ip:${getClientIp(request)}`],
+      limit: 10,
+      windowSeconds: 60 * 60,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." },
+        { status: 429 }
       );
     }
 

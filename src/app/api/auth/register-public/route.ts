@@ -1,4 +1,5 @@
 import { hashPassword, validatePasswordStrength } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/auth/rate-limit";
 import { EmailService } from "@/lib/email";
 import { UserService } from "@/lib/supabase";
 import { TokenService } from "@/lib/token";
@@ -23,6 +24,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "올바른 이메일 형식이 아닙니다." },
         { status: 400 }
+      );
+    }
+
+    // 요청 횟수 제한 (IP·이메일 기준, 인증 메일 남발 방지)
+    const rateLimit = await checkRateLimit({
+      action: "register_public",
+      keys: [`ip:${getClientIp(request)}`, `email:${String(email).trim().toLowerCase()}`],
+      limit: 10,
+      windowSeconds: 60 * 60,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." },
+        { status: 429 }
       );
     }
 

@@ -1,17 +1,9 @@
 import { supabase } from "@/lib/supabase";
 import { downloadFileFromR2 } from "@/lib/r2";
-import jwt from "jsonwebtoken";
+import { verifySessionToken } from "@/lib/auth/session";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
-
-interface JWTPayload {
-  userId: string;
-  email: string;
-  name: string;
-  role?: string;
-}
 
 export async function GET(
   request: Request,
@@ -28,7 +20,11 @@ export async function GET(
       );
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET) as JWTPayload;
+    // 세션 검증 (DB 사용자 존재·token_version, role은 DB 현재 값)
+    const decoded = await verifySessionToken(token);
+    if (!decoded) {
+      return NextResponse.json({ error: "유효하지 않은 인증 토큰입니다." }, { status: 401 });
+    }
     
     // 관리자 권한 확인
     if (decoded.role !== 'admin') {
@@ -56,16 +52,19 @@ export async function GET(
 
     // Cloudflare R2에서 파일 다운로드
     try {
-      const { buffer, contentType, contentLength } = await downloadFileFromR2(file.file_key);
+      const { buffer, contentLength } = await downloadFileFromR2(file.file_key);
 
       // Buffer를 Uint8Array로 변환 (Next.js 15 호환)
+      // 저장된 Content-Type(손님이 정한 값)을 쓰지 않고 내려받기 전용으로 보낸다.
       return new NextResponse(new Uint8Array(buffer), {
         status: 200,
         headers: {
-          'Content-Type': contentType,
+          'Content-Type': 'application/octet-stream',
           'Content-Length': contentLength.toString(),
           'Content-Disposition': `attachment; filename="${encodeURIComponent(file.original_name)}"`,
           'Cache-Control': 'private, no-cache',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'none'; sandbox",
         },
       });
     } catch (downloadError) {

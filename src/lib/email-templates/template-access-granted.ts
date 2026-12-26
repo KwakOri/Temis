@@ -1,4 +1,5 @@
 import { EmailTemplateData } from "./index";
+import { escapeHtml } from "./escape-html";
 
 export interface TemplateAccessGrantedData extends EmailTemplateData {
   userName: string;
@@ -32,7 +33,7 @@ export function generateTemplateAccessGrantedTemplate(
         <!-- Content -->
         <div style="padding: 30px;">
           <div style="font-size: 18px; color: #1e3a8a; margin-bottom: 20px; font-weight: bold;">
-            안녕하세요, ${userName} 님. ⭐
+            안녕하세요, ${escapeHtml(userName)} 님. ⭐
           </div>
           
           <div style="font-size: 16px; color: #555; margin-bottom: 20px; line-height: 1.6;">
@@ -48,7 +49,7 @@ export function generateTemplateAccessGrantedTemplate(
           <div style="background: #f0f9ff; border: 1px solid #3b82f6; border-radius: 8px; padding: 20px; margin: 30px 0;">
             <h3 style="color: #1e3a8a; font-size: 16px; font-weight: bold; margin: 0 0 15px 0; text-align: center;">📋 구매 템플릿 정보</h3>
             <div style="text-align: center; padding: 15px; background: white; border-radius: 6px; font-size: 16px; color: #1e3a8a; font-weight: bold;">
-              ${templateName}
+              ${escapeHtml(templateName)}
             </div>
           </div>
           

@@ -10,7 +10,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 
 let cachedR2Client: S3Client | null = null;
 
@@ -53,8 +53,14 @@ export interface R2FileObject {
 
 function createFileKey(fileName: string, folder: string): string {
   const timestamp = Date.now();
-  const randomId = Math.random().toString(36).substring(2, 15);
-  const fileExtension = fileName.split(".").pop() || "";
+  // 공개 도메인에서 키를 추측할 수 없도록 암호학적 난수(UUIDv4)를 쓴다.
+  const randomId = randomUUID();
+  const rawExtension = fileName.includes(".")
+    ? fileName.split(".").pop() || ""
+    : "";
+  // 확장자에 '/', '..' 같은 문자가 들어가지 않게 영문·숫자만 남긴다.
+  const fileExtension =
+    rawExtension.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
   return `${folder}/${timestamp}-${randomId}.${fileExtension}`;
 }
 
@@ -156,15 +162,34 @@ export async function copyFileInR2(
 /**
  * 브라우저가 R2로 직접 업로드할 수 있는 presigned PUT URL을 생성합니다.
  */
+export interface PresignedUploadConstraints {
+  /**
+   * 지정하면 Content-Length를 서명에 넣어, 신고한 크기와 다른 PUT은 R2가
+   * 서명 불일치로 거부한다.
+   */
+  contentLength?: number;
+  /**
+   * true면 Content-Type을 서명에 넣는다(기본 presigner는 Content-Type을
+   * 서명하지 않아 PUT 때 아무 형식이나 보낼 수 있다).
+   */
+  enforceContentType?: boolean;
+}
+
 export async function createPresignedUploadUrl(
   fileName: string,
   mimeType: string,
   folder = "uploads/custom-orders",
   expiresIn = 5 * 60,
+  constraints: PresignedUploadConstraints = {},
 ): Promise<UploadFileResult & { uploadUrl: string }> {
   const fileKey = createFileKey(fileName, folder);
 
-  return createPresignedUploadUrlForKey(fileKey, mimeType, expiresIn);
+  return createPresignedUploadUrlForKey(
+    fileKey,
+    mimeType,
+    expiresIn,
+    constraints,
+  );
 }
 
 /**
@@ -176,15 +201,24 @@ export async function createPresignedUploadUrlForKey(
   fileKey: string,
   mimeType: string,
   expiresIn = 5 * 60,
+  constraints: PresignedUploadConstraints = {},
 ): Promise<UploadFileResult & { uploadUrl: string }> {
   try {
     const command = new PutObjectCommand({
       Bucket: getR2BucketName(),
       Key: fileKey,
       ContentType: mimeType,
+      ...(constraints.contentLength !== undefined
+        ? { ContentLength: constraints.contentLength }
+        : {}),
     });
 
-    const uploadUrl = await getSignedUrl(getR2Client(), command, { expiresIn });
+    const uploadUrl = await getSignedUrl(getR2Client(), command, {
+      expiresIn,
+      ...(constraints.enforceContentType
+        ? { signableHeaders: new Set(["content-type"]) }
+        : {}),
+    });
 
     return {
       fileKey,
@@ -195,6 +229,38 @@ export async function createPresignedUploadUrlForKey(
     console.error("R2 presigned URL 생성 실패:", error);
     throw new Error("파일 업로드 URL 생성에 실패했습니다.");
   }
+}
+
+/**
+ * 비공개로 내려받을 수 있는 짧은 presigned GET URL을 만듭니다.
+ *
+ * 응답 Content-Type·Content-Disposition을 서명에 넣어 R2가 그대로 내보내게
+ * 하므로, 저장된 Content-Type과 관계없이 안전한 형식으로만 열립니다.
+ * URL 출처는 R2 S3 엔드포인트(*.r2.cloudflarestorage.com)라 temis.kr과
+ * same-site가 아닙니다.
+ */
+export async function createPresignedDownloadUrl(
+  fileKey: string,
+  options: {
+    expiresIn?: number;
+    responseContentType?: string;
+    responseContentDisposition?: string;
+  } = {},
+): Promise<string> {
+  const command = new GetObjectCommand({
+    Bucket: getR2BucketName(),
+    Key: fileKey,
+    ...(options.responseContentType
+      ? { ResponseContentType: options.responseContentType }
+      : {}),
+    ...(options.responseContentDisposition
+      ? { ResponseContentDisposition: options.responseContentDisposition }
+      : {}),
+  });
+
+  return getSignedUrl(getR2Client(), command, {
+    expiresIn: options.expiresIn ?? 5 * 60,
+  });
 }
 
 /**
@@ -239,6 +305,25 @@ export async function getFileContentHashFromR2(
     console.error("R2 객체 hash 조회 실패:", error);
     throw new Error("업로드된 파일 내용을 확인할 수 없습니다.");
   }
+}
+
+/**
+ * R2 객체의 앞부분 몇 바이트만 읽습니다(매직 바이트 확인용).
+ */
+export async function readFileHeadFromR2(
+  fileKey: string,
+  byteCount = 16,
+): Promise<Uint8Array> {
+  const response = await getR2Client().send(
+    new GetObjectCommand({
+      Bucket: getR2BucketName(),
+      Key: fileKey,
+      Range: `bytes=0-${Math.max(byteCount, 1) - 1}`,
+    }),
+  );
+  if (!response.Body) return new Uint8Array();
+  const bytes = await response.Body.transformToByteArray();
+  return bytes.slice(0, byteCount);
 }
 
 /**

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { getFileUrl } from '@/lib/r2';
+import { getFileViewUrl } from '@/lib/file-utils';
 import { getCurrentUserId } from '@/lib/auth/jwt';
 
 export async function GET(
@@ -43,7 +43,7 @@ export async function GET(
     // URL 추가
     const filesWithUrls = files.map(file => ({
       ...file,
-      url: getFileUrl(file.file_key)
+      url: getFileViewUrl(file.id)
     }));
 
     return NextResponse.json({

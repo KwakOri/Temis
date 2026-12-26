@@ -1,7 +1,10 @@
 import { getCurrentUserId, verifyJWT, type JWTPayload } from "@/lib/auth/jwt";
 import {
+  getFileViewUrl,
   getUploadValidationOptions,
   isUploadType,
+  matchesMagicBytes,
+  normalizeMimeType,
   validateFiles,
   type UploadFileMetadata,
   type UploadType,
@@ -10,7 +13,7 @@ import { supabase } from "@/lib/supabase";
 import {
   deleteFileFromR2,
   getFileMetadataFromR2,
-  getFileUrl,
+  readFileHeadFromR2,
 } from "@/lib/r2";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -81,15 +84,24 @@ function readUploadToken(
   };
 }
 
+class UploadVerificationError extends Error {}
+
 async function verifyR2Object(upload: VerifiedUpload): Promise<void> {
   const metadata = await getFileMetadataFromR2(upload.fileKey);
   if (metadata.contentLength !== upload.size) {
-    throw new Error("업로드된 파일 크기가 요청 정보와 일치하지 않습니다.");
+    throw new UploadVerificationError("업로드된 파일 크기가 요청 정보와 일치하지 않습니다.");
   }
 
-  const uploadedType = metadata.contentType.split(";")[0];
-  if (uploadedType && uploadedType !== upload.type) {
-    throw new Error("업로드된 파일 형식이 요청 정보와 일치하지 않습니다.");
+  // Content-Type이 비어 있어도 통과시키지 않는다(신고한 형식과 같아야 함).
+  const uploadedType = normalizeMimeType(metadata.contentType);
+  if (uploadedType !== normalizeMimeType(upload.type)) {
+    throw new UploadVerificationError("업로드된 파일 형식이 요청 정보와 일치하지 않습니다.");
+  }
+
+  // 실제 내용이 신고한 형식인지(예: image/png로 올린 HTML) 매직 바이트로 확인
+  const head = await readFileHeadFromR2(upload.fileKey, 16);
+  if (!matchesMagicBytes(head, upload.type)) {
+    throw new UploadVerificationError("업로드된 파일 내용이 형식과 일치하지 않습니다.");
   }
 }
 
@@ -144,6 +156,12 @@ export async function POST(request: NextRequest) {
       getUploadValidationOptions(uploadType)
     );
     if (!validation.isValid) {
+      // presign 단계에서 이미 올라간 객체가 공개 R2에 남지 않게 지운다.
+      await Promise.all(
+        verifiedUploads.map((upload) =>
+          deleteFileFromR2(upload.fileKey).catch(() => null)
+        )
+      );
       return NextResponse.json(
         { error: validation.error },
         { status: 400 }
@@ -182,13 +200,16 @@ export async function POST(request: NextRequest) {
       files:
         data?.map((file) => ({
           ...file,
-          url: getFileUrl(file.file_key),
+          url: getFileViewUrl(file.id),
         })) || [],
     });
   } catch (error) {
     await Promise.all(
       uploadedFileKeys.map((key) => deleteFileFromR2(key).catch(() => null))
     );
+    if (error instanceof UploadVerificationError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error("업로드 완료 API 에러:", error);
     return NextResponse.json(
       { error: "파일 업로드 완료 처리에 실패했습니다." },

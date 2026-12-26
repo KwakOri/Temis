@@ -22,19 +22,25 @@ export async function GET(
       );
     }
 
-    // 사용자가 해당 팀의 멤버인지 확인할 수도 있지만,
-    // 일단 모든 인증된 사용자가 볼 수 있도록 설정
+    // 팀 멤버(또는 관리자)만 조회 가능
+    const { user } = authResult;
+    if (
+      user.role !== "admin" &&
+      !(await teamScheduleService.isTeamMember(teamId, Number(user.userId)))
+    ) {
+      return NextResponse.json(
+        { error: "해당 팀의 시간표를 볼 권한이 없습니다." },
+        { status: 403 }
+      );
+    }
+
     const schedules = await teamScheduleService.getTeamSchedules(teamId, weekStartDate);
 
     return NextResponse.json(schedules);
   } catch (error) {
     console.error("Error fetching team schedules:", error);
     return NextResponse.json(
-      {
-        error: error instanceof Error
-          ? error.message
-          : "팀 시간표를 가져오는데 실패했습니다."
-      },
+      { error: "팀 시간표를 가져오는데 실패했습니다." },
       { status: 500 }
     );
   }

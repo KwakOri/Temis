@@ -2,6 +2,7 @@ export * from './jwt';
 export * from './password';
 export * from './middleware';
 export * from './admin';
+export * from './session';
 
 import { NextRequest } from 'next/server';
 import { requireAuth } from './middleware';

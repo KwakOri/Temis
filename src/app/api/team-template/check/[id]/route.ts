@@ -48,10 +48,7 @@ export async function GET(
     console.error("Error checking team template:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to check team template",
+        error: "Failed to check team template",
         isTeamTemplate: false,
       },
       { status: 500 }

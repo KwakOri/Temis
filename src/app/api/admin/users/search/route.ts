@@ -1,19 +1,15 @@
-import { getCurrentUserId } from "@/lib/auth/jwt";
+import { requireAdmin } from "@/lib/auth/middleware";
 import { teamService } from "@/services/server/teamService";
 import { NextRequest, NextResponse } from "next/server";
 
 // Search users
 export async function GET(request: NextRequest) {
   try {
-    const userId = await getCurrentUserId();
-    if (!userId) {
-      return NextResponse.json(
-        { error: "인증이 필요합니다." },
-        { status: 401 }
-      );
+    // 관리자만 회원 검색 가능 (DB 현재 role 기준)
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck instanceof NextResponse) {
+      return adminCheck;
     }
-
-    // TODO: Add admin permission check
 
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q");
@@ -37,11 +33,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Error searching users:", error);
     return NextResponse.json(
-      {
-        error: error instanceof Error
-          ? error.message
-          : "사용자 검색에 실패했습니다."
-      },
+      { error: "사용자 검색에 실패했습니다." },
       { status: 500 }
     );
   }

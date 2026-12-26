@@ -25,10 +25,7 @@ export async function GET(request: NextRequest) {
     console.error("Error in GET /api/team/schedule/user/weeks:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "사용자 시간표 주차 목록을 가져올 수 없습니다.",
+        error: "사용자 시간표 주차 목록을 가져올 수 없습니다.",
       },
       { status: 500 }
     );

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyJWT } from "@/lib/auth/jwt";
-import { UserService } from "@/lib/supabase";
+import { verifySessionToken } from "@/lib/auth/session";
 import { NodemailerService } from "@/lib/nodemailer";
 
 export async function GET(request: NextRequest) {
@@ -24,7 +23,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const payload = await verifyJWT(token);
+    const payload = await verifySessionToken(token);
     if (!payload) {
       return NextResponse.json(
         { error: "유효하지 않은 토큰입니다." },
@@ -32,17 +31,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const currentUser = await UserService.findById(payload.userId);
-    if (!currentUser) {
-      return NextResponse.json(
-        { error: "사용자를 찾을 수 없습니다." },
-        { status: 404 }
-      );
-    }
-
     // 관리자 권한 확인
-    const adminEmails = process.env.ADMIN_EMAILS?.split(",") || [];
-    if (!adminEmails.includes(currentUser.email)) {
+    if (payload.role !== "admin") {
       return NextResponse.json(
         { error: "관리자 권한이 필요합니다." },
         { status: 403 }
@@ -72,8 +62,7 @@ export async function GET(request: NextRequest) {
     console.error("SMTP test error:", error);
     return NextResponse.json(
       { 
-        error: "SMTP 테스트 중 오류가 발생했습니다.",
-        details: error instanceof Error ? error.message : "알 수 없는 오류"
+        error: "SMTP 테스트 중 오류가 발생했습니다."
       },
       { status: 500 }
     );
@@ -102,7 +91,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const payload = await verifyJWT(token);
+    const payload = await verifySessionToken(token);
     if (!payload) {
       return NextResponse.json(
         { error: "유효하지 않은 토큰입니다." },
@@ -110,17 +99,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const currentUser = await UserService.findById(payload.userId);
-    if (!currentUser) {
-      return NextResponse.json(
-        { error: "사용자를 찾을 수 없습니다." },
-        { status: 404 }
-      );
-    }
-
     // 관리자 권한 확인
-    const adminEmails = process.env.ADMIN_EMAILS?.split(",") || [];
-    if (!adminEmails.includes(currentUser.email)) {
+    // DB role 또는 ADMIN_EMAILS (verifySessionToken이 현재 값으로 채움)
+    if (payload.role !== "admin") {
       return NextResponse.json(
         { error: "관리자 권한이 필요합니다." },
         { status: 403 }
@@ -204,8 +185,7 @@ export async function POST(request: NextRequest) {
     console.error("Test email error:", error);
     return NextResponse.json(
       { 
-        error: "테스트 이메일 발송 중 오류가 발생했습니다.",
-        details: error instanceof Error ? error.message : "알 수 없는 오류"
+        error: "테스트 이메일 발송 중 오류가 발생했습니다."
       },
       { status: 500 }
     );

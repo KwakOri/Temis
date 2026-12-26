@@ -10,6 +10,36 @@ const TWITTER_CALLBACK_URL =
   process.env.TWITTER_CALLBACK_URL ||
   `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/twitter/callback`;
 
+// request_token 단계의 oauth_token_secret 임시 보관 쿠키 (httpOnly, 10분)
+const TWITTER_REQUEST_COOKIE = "twitter_oauth_request";
+const TWITTER_REQUEST_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/api/auth/twitter",
+  maxAge: 60 * 10,
+};
+
+function readTwitterRequestSecret(
+  request: NextRequest,
+  oauthToken: unknown
+): string | null {
+  const raw = request.cookies.get(TWITTER_REQUEST_COOKIE)?.value;
+  if (!raw || typeof oauthToken !== "string") {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(raw) as { token?: unknown; secret?: unknown };
+    if (parsed.token !== oauthToken || typeof parsed.secret !== "string") {
+      return null;
+    }
+    return parsed.secret;
+  } catch {
+    return null;
+  }
+}
+
 // OAuth 1.1 signature generation
 function generateOAuthSignature(
   method: string,
@@ -143,16 +173,20 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      // Store token secret temporarily (in a real app, use Redis or database)
-      // For now, we'll return it and handle it on the client side
       const authUrl = `https://api.twitter.com/oauth/authenticate?oauth_token=${oauthToken}`;
 
-      return NextResponse.json({
+      // 요청 토큰 secret은 브라우저(JS)에 내려주지 않고 httpOnly 쿠키에만 잠시 보관한다.
+      const res = NextResponse.json({
         success: true,
         authUrl,
         oauthToken,
-        oauthTokenSecret, // In production, store this server-side
       });
+      res.cookies.set(
+        TWITTER_REQUEST_COOKIE,
+        JSON.stringify({ token: oauthToken, secret: oauthTokenSecret }),
+        TWITTER_REQUEST_COOKIE_OPTIONS
+      );
+      return res;
     }
 
     return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
@@ -177,7 +211,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { oauthToken, oauthVerifier, oauthTokenSecret } = body;
+    const { oauthToken, oauthVerifier } = body;
+
+    // request_token 단계에서 httpOnly 쿠키에 넣어 둔 secret 사용 (본문 값은 받지 않음)
+    const oauthTokenSecret = readTwitterRequestSecret(request, oauthToken);
 
     if (!oauthToken || !oauthVerifier || !oauthTokenSecret) {
       return NextResponse.json(
@@ -260,12 +297,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
       message: "트위터 계정이 성공적으로 연동되었습니다.",
       twitterUsername,
       connectedAt: new Date().toISOString(),
     });
+    res.cookies.set(TWITTER_REQUEST_COOKIE, "", {
+      ...TWITTER_REQUEST_COOKIE_OPTIONS,
+      maxAge: 0,
+    });
+    return res;
   } catch (error) {
     console.error("Twitter access token error:", error);
     return NextResponse.json(

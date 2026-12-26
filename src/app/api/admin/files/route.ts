@@ -1,16 +1,9 @@
 import { supabase } from "@/lib/supabase";
-import jwt from "jsonwebtoken";
+import { getFileViewUrl } from "@/lib/file-utils";
+import { verifySessionToken } from "@/lib/auth/session";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
-
-interface JWTPayload {
-  userId: string;
-  email: string;
-  name: string;
-  role?: string;
-}
 
 // 파일 정보 조회 (관리자만)
 export async function POST(request: Request) {
@@ -25,7 +18,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET) as JWTPayload;
+    // 세션 검증 (DB 사용자 존재·token_version, role은 DB 현재 값)
+    const decoded = await verifySessionToken(token);
+    if (!decoded) {
+      return NextResponse.json({ error: "유효하지 않은 인증 토큰입니다." }, { status: 401 });
+    }
     
     // 관리자 권한 확인
     if (decoded.role !== 'admin') {
@@ -63,7 +60,8 @@ export async function POST(request: Request) {
     const files = rawFiles?.map(file => ({
       ...file,
       file_type: file.mime_type,
-      file_path: `${process.env.CLOUDFLARE_R2_PUBLIC_URL}/${file.file_key}`
+      // 공개 R2 주소 대신 권한을 확인하는 경로(관리자 허용)로 연다.
+      file_path: getFileViewUrl(file.id)
     })) || [];
 
     return NextResponse.json({ files }, { status: 200 });
