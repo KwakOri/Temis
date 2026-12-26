@@ -44,7 +44,9 @@ export default function PlanPrice({
         </span>
       </div>
       {showSaleNote && note && (
-        <div className="mt-0.5 text-xs font-medium text-red-500">{note}</div>
+        <div className="mt-1 inline-block rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-white">
+          {note}
+        </div>
       )}
     </div>
   );
