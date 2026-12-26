@@ -9,6 +9,16 @@ import {
   UserScheduleData,
 } from "@/types/team-timetable";
 
+/**
+ * 사용자에게 그대로 보여 줘도 되는 팀 시간표 오류 (DB 오류 문구는 여기에 넣지 않는다)
+ */
+export class TeamScheduleError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = "TeamScheduleError";
+  }
+}
+
 type TeamScheduleRow = Pick<
   Tables<"team_schedules">,
   | "id"
@@ -25,7 +35,7 @@ const normalizeScheduleDataOrThrow = (
   const normalizedScheduleData = normalizeTeamTimeTableData(scheduleData);
 
   if (!normalizedScheduleData) {
-    throw new Error("유효하지 않은 시간표 데이터입니다.");
+    throw new TeamScheduleError("유효하지 않은 시간표 데이터입니다.", 400);
   }
 
   return normalizedScheduleData;
@@ -130,7 +140,7 @@ export class TeamScheduleService {
           .single();
 
         if (memberError || !memberCheck) {
-          throw new Error("해당 팀의 멤버가 아닙니다.");
+          throw new TeamScheduleError("해당 팀의 멤버가 아닙니다.", 403);
         }
       }
 
@@ -215,19 +225,10 @@ export class TeamScheduleService {
 
       const userIds = members.map((m) => m.user_id);
 
-      // 2. Get schedules for these users
+      // 2. Get schedules for these users (멤버 이메일은 응답에 쓰지 않으므로 조회하지 않음)
       const { data, error } = await supabase
         .from("team_schedules")
-        .select(
-          `
-          *,
-          users (
-            id,
-            name,
-            email
-          )
-        `
-        )
+        .select("*")
         .in("user_id", userIds)
         .eq("week_start_date", weekStartDate);
 
@@ -262,7 +263,7 @@ export class TeamScheduleService {
           .single();
 
         if (memberError || !memberCheck) {
-          throw new Error("해당 팀의 멤버가 아닙니다.");
+          throw new TeamScheduleError("해당 팀의 멤버가 아닙니다.", 403);
         }
       }
 
@@ -305,11 +306,11 @@ export class TeamScheduleService {
         .single();
 
       if (scheduleError || !schedule) {
-        throw new Error("시간표를 찾을 수 없습니다.");
+        throw new TeamScheduleError("시간표를 찾을 수 없습니다.", 404);
       }
 
       if (schedule.user_id !== userId) {
-        throw new Error("해당 시간표를 삭제할 권한이 없습니다.");
+        throw new TeamScheduleError("해당 시간표를 삭제할 권한이 없습니다.", 403);
       }
 
       const { error } = await supabase
@@ -331,6 +332,64 @@ export class TeamScheduleService {
   }
 
   /**
+   * 사용자가 해당 팀의 멤버인지 확인
+   */
+  static async isTeamMember(teamId: string, userId: number): Promise<boolean> {
+    const { data, error } = await supabase
+      .from("team_members")
+      .select("id")
+      .eq("team_id", teamId)
+      .eq("user_id", userId)
+      .limit(1);
+
+    if (error) {
+      throw error;
+    }
+
+    return (data ?? []).length > 0;
+  }
+
+  /**
+   * userIds 중 요청자와 같은 팀에 속한 사용자 id만 반환 (요청자 본인 포함)
+   */
+  static async filterTeammateUserIds(
+    requesterId: number,
+    userIds: number[]
+  ): Promise<Set<number>> {
+    const allowed = new Set<number>();
+    if (userIds.includes(requesterId)) {
+      allowed.add(requesterId);
+    }
+
+    const { data: myTeams, error: myTeamsError } = await supabase
+      .from("team_members")
+      .select("team_id")
+      .eq("user_id", requesterId);
+
+    if (myTeamsError) {
+      throw myTeamsError;
+    }
+
+    const teamIds = Array.from(new Set((myTeams ?? []).map((row) => row.team_id)));
+    if (teamIds.length === 0 || userIds.length === 0) {
+      return allowed;
+    }
+
+    const { data: teammates, error: teammatesError } = await supabase
+      .from("team_members")
+      .select("user_id")
+      .in("team_id", teamIds)
+      .in("user_id", userIds);
+
+    if (teammatesError) {
+      throw teammatesError;
+    }
+
+    (teammates ?? []).forEach((row) => allowed.add(row.user_id));
+    return allowed;
+  }
+
+  /**
    * 여러 유저의 특정 주 시간표 조회
    * userIds 배열의 순서대로 정렬하여 반환
    * 각 user_id에 대해 데이터 존재 여부와 함께 래핑하여 반환
@@ -344,6 +403,7 @@ export class TeamScheduleService {
         return [];
       }
 
+      // 이메일은 조회하지 않음 (다른 팀원에게 개인정보가 나가지 않도록)
       const { data, error } = await supabase
         .from("team_schedules")
         .select(
@@ -351,8 +411,7 @@ export class TeamScheduleService {
           *,
           users (
             id,
-            name,
-            email
+            name
           )
         `
         )
@@ -372,7 +431,7 @@ export class TeamScheduleService {
             ? {
                 id: (schedule.users as { id: number }).id,
                 name: (schedule.users as { name: string | null }).name,
-                email: (schedule.users as { email: string | null }).email,
+                email: null,
               }
             : null,
         });

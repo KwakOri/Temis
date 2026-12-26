@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyJWT } from "@/lib/auth/jwt";
-import { UserService } from "@/lib/supabase";
+import { verifySessionToken } from "@/lib/auth/session";
 import { NodemailerService } from "@/lib/nodemailer";
 
 export async function POST(request: NextRequest) {
@@ -16,7 +15,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const payload = await verifyJWT(token);
+    const payload = await verifySessionToken(token);
     if (!payload) {
       return NextResponse.json(
         { error: "유효하지 않은 토큰입니다." },
@@ -24,18 +23,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 현재 사용자가 관리자인지 확인
-    const currentUser = await UserService.findById(payload.userId);
-    if (!currentUser) {
-      return NextResponse.json(
-        { error: "사용자를 찾을 수 없습니다." },
-        { status: 404 }
-      );
-    }
-
-    // 관리자 이메일 목록에서 확인
-    const adminEmails = process.env.ADMIN_EMAILS?.split(",") || [];
-    if (!adminEmails.includes(currentUser.email)) {
+    // DB role 또는 ADMIN_EMAILS (verifySessionToken이 현재 값으로 채움)
+    if (payload.role !== "admin") {
       return NextResponse.json(
         { error: "관리자 권한이 필요합니다." },
         { status: 403 }

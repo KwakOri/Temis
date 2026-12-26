@@ -95,13 +95,9 @@ export default function WorkSchedulePage() {
     return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
   });
 
-  // 빠른 마감 여부 확인 함수 (한글/영어 value 모두 지원)
+  // 빠른 마감 여부 확인 함수 (서버에서 계산한 값)
   const isFastDeadline = (order: WorkScheduleOrder) => {
-    return (
-      order.selected_options?.includes("빠른 마감") ||
-      order.selected_options?.includes("fast_delivery") ||
-      false
-    );
+    return order.is_fast_delivery ?? false;
   };
 
   return (

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyJWT, extractTokenFromRequest, extractTokenFromCookie } from '@/lib/auth/jwt';
+import { extractTokenFromRequest, extractTokenFromCookie } from '@/lib/auth/jwt';
+import { verifySessionToken } from '@/lib/auth/session';
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,8 +20,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 토큰 검증
-    const payload = await verifyJWT(token);
+    // 토큰 검증 (DB 사용자 존재·token_version·현재 role 포함)
+    const payload = await verifySessionToken(token);
     if (!payload) {
       return NextResponse.json(
         { error: '유효하지 않은 토큰입니다.' },
@@ -75,8 +76,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 토큰 검증
-    const payload = await verifyJWT(token);
+    // 토큰 검증 (DB 사용자 존재·token_version·현재 role 포함)
+    const payload = await verifySessionToken(token);
     if (!payload) {
       return NextResponse.json(
         { error: '유효하지 않은 토큰입니다.' },

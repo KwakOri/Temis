@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { deleteFileFromR2, getFileUrl, uploadFileToR2 } from "./r2";
+import { deleteFileFromR2, uploadFileToR2 } from "./r2";
 import { supabase } from "./supabase";
 
 export type UploadType = "character-images" | "reference-files";
@@ -17,8 +17,87 @@ export interface UploadFileMetadata {
   type: string;
 }
 
+// 손님 업로드에서 받는 형식과 저장 확장자. HTML·SVG·XML·스크립트처럼 브라우저가
+// 문서로 실행할 수 있는 형식은 넣지 않는다.
+export const UPLOAD_MIME_EXTENSIONS: Record<string, readonly string[]> = {
+  "image/jpeg": ["jpg", "jpeg", "jfif"],
+  "image/png": ["png"],
+  "image/webp": ["webp"],
+  "image/gif": ["gif"],
+  "application/pdf": ["pdf"],
+};
+
+const SAFE_INLINE_MIME_TYPES = new Set(Object.keys(UPLOAD_MIME_EXTENSIONS));
+
+export function normalizeMimeType(value: string | null | undefined): string {
+  return (value ?? "").split(";")[0].trim().toLowerCase();
+}
+
+/** 브라우저에 inline으로 보여 줘도 되는 형식(래스터 이미지·PDF)인지 */
+export function isSafeInlineMimeType(value: string | null | undefined): boolean {
+  return SAFE_INLINE_MIME_TYPES.has(normalizeMimeType(value));
+}
+
+/**
+ * 손님 주문 파일을 여는 주소. 공개 R2 주소 대신 인증·권한을 확인하는
+ * /api/files/{id}/view를 거친다(짧은 서명 URL로 이동).
+ */
+export function getFileViewUrl(fileId: string): string {
+  return `/api/files/${encodeURIComponent(fileId)}/view`;
+}
+
+/** 저장 키에 쓸 확장자. 사용자 파일명 대신 MIME에서 만든다. */
+export function getUploadExtension(mimeType: string): string {
+  return UPLOAD_MIME_EXTENSIONS[normalizeMimeType(mimeType)]?.[0] ?? "bin";
+}
+
+/** R2 키를 만들 때 넘길 안전한 파일명(확장자만 의미 있음) */
+export function getUploadStorageName(mimeType: string): string {
+  return `file.${getUploadExtension(mimeType)}`;
+}
+
+function getFileNameExtension(fileName: string): string {
+  const base = fileName.split(/[\\/]/).pop() ?? "";
+  const dot = base.lastIndexOf(".");
+  return dot > 0 ? base.slice(dot + 1).toLowerCase() : "";
+}
+
+/**
+ * 파일 앞부분(매직 바이트)이 선언한 MIME과 맞는지 확인한다.
+ * 모르는 MIME이면 false.
+ */
+export function matchesMagicBytes(
+  bytes: Uint8Array,
+  mimeType: string
+): boolean {
+  const startsWith = (sig: number[], offset = 0) =>
+    bytes.length >= offset + sig.length &&
+    sig.every((value, index) => bytes[offset + index] === value);
+
+  switch (normalizeMimeType(mimeType)) {
+    case "image/jpeg":
+      return startsWith([0xff, 0xd8, 0xff]);
+    case "image/png":
+      return startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    case "image/gif":
+      return startsWith([0x47, 0x49, 0x46, 0x38]);
+    case "image/webp":
+      return (
+        startsWith([0x52, 0x49, 0x46, 0x46]) &&
+        startsWith([0x57, 0x45, 0x42, 0x50], 8)
+      );
+    case "application/pdf":
+      return startsWith([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    default:
+      return false;
+  }
+}
+
+// type을 빼거나 모르는 값을 보내도 형식 제한이 꺼지지 않도록 기본값에도
+// 허용 목록을 둔다(가장 좁은 캐릭터 이미지 기준).
 export const DEFAULT_UPLOAD_VALIDATION_OPTIONS: UploadValidationOptions = {
   maxSize: 10 * BYTES_PER_MB,
+  allowedTypes: ["image/jpeg", "image/png", "image/webp"],
   maxCount: 5,
 };
 
@@ -81,12 +160,18 @@ export async function uploadFile(
   try {
     // 파일을 Buffer로 변환
     const buffer = Buffer.from(await file.arrayBuffer());
+    const mimeType = normalizeMimeType(file.type);
 
-    // R2에 업로드
+    // 선언한 형식과 실제 내용이 다르면(예: image/png로 올린 HTML) 받지 않는다.
+    if (!matchesMagicBytes(buffer, mimeType)) {
+      throw new Error("파일 내용이 형식과 일치하지 않습니다.");
+    }
+
+    // R2에 업로드(키 확장자는 사용자 파일명이 아니라 MIME에서 만든다)
     const { fileKey } = await uploadFileToR2(
       buffer,
-      file.name,
-      file.type,
+      getUploadStorageName(mimeType),
+      mimeType,
       folder
     );
 
@@ -106,7 +191,7 @@ export async function uploadFile(
       file_key: fileKey,
       original_name: file.name,
       file_size: file.size,
-      mime_type: file.type,
+      mime_type: mimeType,
       created_by: userId,
     };
 
@@ -132,7 +217,7 @@ export async function uploadFile(
 
     return {
       ...data,
-      url: getFileUrl(fileKey),
+      url: getFileViewUrl(data.id),
     };
   } catch (error) {
     console.error("파일 업로드 실패:", error);
@@ -220,7 +305,7 @@ export async function getFilesByIds(
   return (
     data?.map((file) => ({
       ...file,
-      url: getFileUrl(file.file_key),
+      url: getFileViewUrl(file.id),
     })) || []
   );
 }
@@ -244,8 +329,26 @@ export function validateFile(
     };
   }
 
-  // 파일 타입 검증
-  if (allowedTypes && !allowedTypes.includes(file.type)) {
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return {
+      isValid: false,
+      error: "빈 파일은 업로드할 수 없습니다.",
+    };
+  }
+
+  // 파일 타입 검증: 허용 목록이 없으면 업로드 허용 형식 전체를 기준으로 한다.
+  // MIME과 파일명 확장자를 둘 다 본다.
+  const mimeType = normalizeMimeType(file.type);
+  const allowed = allowedTypes ?? Object.keys(UPLOAD_MIME_EXTENSIONS);
+  const allowedExtensions = UPLOAD_MIME_EXTENSIONS[mimeType];
+  if (
+    !allowed.includes(mimeType) ||
+    !allowedExtensions ||
+    // 확장자가 없는 이름(붙여넣은 이미지 등)은 MIME만 본다. 저장 키 확장자는
+    // 어차피 MIME에서 만든다.
+    (getFileNameExtension(file.name) !== "" &&
+      !allowedExtensions.includes(getFileNameExtension(file.name)))
+  ) {
     return {
       isValid: false,
       error: "지원되지 않는 파일 형식입니다.",

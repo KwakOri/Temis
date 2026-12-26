@@ -1,15 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import jwt from 'jsonwebtoken';
+import { isAdminEmail, verifySessionToken } from '@/lib/auth/session';
 import { cookies } from 'next/headers';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
-
-interface JWTPayload {
-  userId: string;
-  email: string;
-  name: string;
-}
 
 // 관리자 권한 확인
 async function checkAdminPermission(userId: number): Promise<boolean> {
@@ -25,8 +18,7 @@ async function checkAdminPermission(userId: number): Promise<boolean> {
     // role이 admin이거나 관리자 이메일 목록에 포함된 경우
     if (user.role === 'admin') return true;
 
-    const adminEmails = process.env.ADMIN_EMAILS?.split(',') || [];
-    return adminEmails.includes(user.email);
+    return isAdminEmail(user.email);
   } catch {
     return false;
   }
@@ -43,8 +35,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET) as JWTPayload;
-    const userId = parseInt(decoded.userId, 10);
+    // 세션 검증 (서명·만료 + DB 사용자 존재·token_version)
+    const decoded = await verifySessionToken(token);
+    if (!decoded) {
+      return NextResponse.json({ error: '유효하지 않은 인증 토큰입니다.' }, { status: 401 });
+    }
+    const userId = Number(decoded.userId);
 
     // 관리자 권한 확인
     const isAdmin = await checkAdminPermission(userId);
@@ -89,8 +85,7 @@ export async function GET(request: NextRequest) {
       console.error('Calendar orders database error:', error);
       return NextResponse.json(
         { 
-          error: '캘린더 데이터 조회 중 오류가 발생했습니다.',
-          details: error.message || 'Unknown error'
+          error: '캘린더 데이터 조회 중 오류가 발생했습니다.'
         },
         { status: 500 }
       );

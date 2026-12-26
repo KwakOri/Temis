@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { EmailService } from "@/lib/email";
-import { verifyJWT } from "@/lib/auth";
+import { verifySessionToken } from "@/lib/auth/session";
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
     }
 
-    const payload = await verifyJWT(token);
+    const payload = await verifySessionToken(token);
     if (!payload) {
       return NextResponse.json({ error: "유효하지 않은 토큰입니다." }, { status: 401 });
     }

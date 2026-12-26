@@ -14,7 +14,24 @@ function maskName(name: string | null | undefined): string {
   }
 }
 
-// 작업 예정표 조회 (공개 API)
+// 빠른 마감 옵션 포함 여부 (기존 화면 판정과 동일: 배열은 값 일치, 문자열은 포함 여부)
+function isFastDeliveryOrder(selectedOptions: unknown): boolean {
+  if (Array.isArray(selectedOptions)) {
+    return (
+      selectedOptions.includes("빠른 마감") ||
+      selectedOptions.includes("fast_delivery")
+    );
+  }
+  if (typeof selectedOptions === "string") {
+    return (
+      selectedOptions.includes("빠른 마감") ||
+      selectedOptions.includes("fast_delivery")
+    );
+  }
+  return false;
+}
+
+// 작업 예정표 조회 (공개 API — 랜딩 페이지 PROGRESS / /work-schedule에서 사용)
 export async function GET() {
   try {
     // 1. 일반 주문들을 조회 (deadline이 null이 아닌 경우만)
@@ -22,16 +39,11 @@ export async function GET() {
       .from("custom_timetable_orders")
       .select(
         `
-        id,
-        user_id,
         deadline,
         status,
         selected_options,
-        created_at,
         users!inner(
-          id,
-          name,
-          email
+          name
         )
       `,
       )
@@ -44,7 +56,6 @@ export async function GET() {
       return NextResponse.json(
         {
           error: "작업 예정표 조회 중 오류가 발생했습니다.",
-          details: ordersError.message,
         },
         { status: 500 },
       );
@@ -55,12 +66,9 @@ export async function GET() {
       .from("legacy_custom_orders")
       .select(
         `
-        id,
-        email,
         nickname,
         deadline,
-        status,
-        created_at
+        status
       `,
       )
       .in("status", ["accepted", "in_progress"])
@@ -71,7 +79,6 @@ export async function GET() {
       return NextResponse.json(
         {
           error: "레거시 주문 조회 중 오류가 발생했습니다.",
-          details: legacyError.message,
         },
         { status: 500 },
       );
@@ -84,14 +91,10 @@ export async function GET() {
         .from("custom_thumbnail_orders")
         .select(
           `
-        id,
         deadline,
         status,
-        created_at,
         users!inner(
-          id,
-          name,
-          email
+          name
         )
       `,
         )
@@ -103,51 +106,43 @@ export async function GET() {
       return NextResponse.json(
         {
           error: "썸네일 작업 일정 조회 중 오류가 발생했습니다.",
-          details: thumbnailError.message,
         },
         { status: 500 },
       );
     }
 
+    // 공개 API이므로 주문 ID·선택 옵션·이메일 등은 내보내지 않는다.
+    // 이름은 마스킹하고, 이름이 없으면 이메일 대신 "Unknown"으로 표시한다.
+    type PublicWorkScheduleOrder = Omit<WorkScheduleOrder, "id">;
+
     // 4. 일반 주문 가공
-    const processedOrders = (orders || []).map((order) => ({
-      id: order.id,
-      email_prefix:
-        maskName(order.users?.name) !== "Unknown"
-          ? maskName(order.users?.name)
-          : order.users?.email?.slice(0, 5) || "Unknown",
-      deadline: order.deadline,
-      status: order.status,
-      selected_options: order.selected_options,
-      created_at: order.created_at,
-      source: "internal", // 내부 주문 표시
-    }));
+    const processedOrders: PublicWorkScheduleOrder[] = (orders || []).map(
+      (order) => ({
+        email_prefix: maskName(order.users?.name),
+        deadline: order.deadline,
+        status: order.status as WorkScheduleOrder["status"],
+        is_fast_delivery: isFastDeliveryOrder(order.selected_options),
+        source: "internal", // 내부 주문 표시
+      }),
+    );
 
     // 5. 레거시 주문 가공
-    const processedLegacyOrders = (legacyOrders || []).map((order) => ({
-      id: order.id,
-      email_prefix:
-        maskName(order.nickname) !== "Unknown"
-          ? maskName(order.nickname)
-          : order.email?.slice(0, 5) || "Unknown",
+    const processedLegacyOrders: PublicWorkScheduleOrder[] = (
+      legacyOrders || []
+    ).map((order) => ({
+      email_prefix: maskName(order.nickname),
       deadline: order.deadline,
-      status: order.status,
-      created_at: order.created_at,
+      status: order.status as WorkScheduleOrder["status"],
       source: "legacy", // 레거시 주문 표시
     }));
 
     // 6. 썸네일 주문 가공
-    const processedThumbnailOrders: WorkScheduleOrder[] = (
+    const processedThumbnailOrders: PublicWorkScheduleOrder[] = (
       thumbnailOrders || []
     ).map((order) => ({
-      id: order.id,
-      email_prefix:
-        maskName(order.users?.name) !== "Unknown"
-          ? maskName(order.users?.name)
-          : order.users?.email?.slice(0, 5) || "Unknown",
+      email_prefix: maskName(order.users?.name),
       deadline: order.deadline,
       status: order.status as WorkScheduleOrder["status"],
-      created_at: order.created_at,
       source: "thumbnail",
     }));
 
@@ -163,9 +158,15 @@ export async function GET() {
       return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
     });
 
+    // 화면 key용 순번 id (실제 주문 ID 아님)
+    const publicOrders: WorkScheduleOrder[] = allOrders.map((order, index) => ({
+      id: String(index + 1),
+      ...order,
+    }));
+
     return NextResponse.json({
-      orders: allOrders,
-      total: allOrders.length,
+      orders: publicOrders,
+      total: publicOrders.length,
       breakdown: {
         legacy: processedLegacyOrders.length,
         internal: processedOrders.length,
@@ -175,10 +176,7 @@ export async function GET() {
   } catch (error) {
     console.error("Work schedule fetch error:", error);
     return NextResponse.json(
-      {
-        error: "서버 오류가 발생했습니다.",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
+      { error: "서버 오류가 발생했습니다." },
       { status: 500 },
     );
   }

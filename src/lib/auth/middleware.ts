@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyJWT, extractTokenFromRequest, extractTokenFromCookie, JWTPayload } from './jwt';
+import { extractTokenFromRequest, extractTokenFromCookie, JWTPayload } from './jwt';
+import { verifySessionToken } from './session';
 
 export interface AuthenticatedRequest extends NextRequest {
   user: JWTPayload;
@@ -30,8 +31,8 @@ export async function requireAuth(
       );
     }
 
-    // 토큰 검증
-    const payload = await verifyJWT(token);
+    // 토큰 검증 (서명·만료 + DB 사용자 존재·token_version·현재 role)
+    const payload = await verifySessionToken(token);
     if (!payload) {
       return NextResponse.json(
         { error: '유효하지 않은 인증 토큰입니다.' },
@@ -73,7 +74,7 @@ export async function optionalAuth(
     }
 
     // 토큰 검증
-    const payload = await verifyJWT(token);
+    const payload = await verifySessionToken(token);
     return { user: payload };
 
   } catch (error) {
@@ -101,7 +102,7 @@ export async function requireRole(
 
   const { user } = authResult;
 
-  // 역할 확인 (사용자 데이터에 role 필드가 있다고 가정)
+  // 역할 확인 (user.role은 verifySessionToken이 DB 현재 값으로 채움)
   if (!user.role || user.role !== requiredRole) {
     return NextResponse.json(
       { error: '접근 권한이 없습니다.' },

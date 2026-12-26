@@ -1,27 +1,30 @@
 import { Database } from "@/types/supabase";
 import { createClient } from "@supabase/supabase-js";
+import { toSafeIlikePattern } from "@/lib/postgrest-filter";
 
 if (typeof window !== "undefined") {
   throw new Error("The Supabase server client cannot run in the browser.");
 }
 
 const supabaseUrl = process.env.SUPABASE_URL;
-const supabasePublishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
 
 if (!supabaseUrl) {
   throw new Error("Missing SUPABASE_URL");
 }
 
-if (!supabasePublishableKey?.startsWith("sb_publishable_")) {
+if (!supabaseSecretKey?.startsWith("sb_secret_")) {
   throw new Error(
-    "Missing or invalid SUPABASE_PUBLISHABLE_KEY (expected sb_publishable_...)."
+    "Missing or invalid SUPABASE_SECRET_KEY (expected sb_secret_...)."
   );
 }
 
-// Low-privilege server client. Browser callers must use the app's API routes.
+// Server-only client. DB tables are closed to anon/authenticated roles (RLS on,
+// no grants), so every query goes through API routes that check permissions.
+// Browser callers must use the app's API routes.
 export const supabase = createClient<Database>(
   supabaseUrl,
-  supabasePublishableKey,
+  supabaseSecretKey,
   {
     auth: {
       autoRefreshToken: false,
@@ -173,8 +176,8 @@ export class UserService {
         .order("created_at", { ascending: false });
 
       // 검색어가 있으면 이름 또는 이메일에서 검색
-      if (search && search.trim()) {
-        const searchTerm = `%${search.trim()}%`;
+      const searchTerm = toSafeIlikePattern(search);
+      if (searchTerm) {
         query = query.or(`name.ilike.${searchTerm},email.ilike.${searchTerm}`);
       }
 
@@ -201,8 +204,8 @@ export class UserService {
         .select("id", { count: "exact", head: true });
 
       // 검색어가 있으면 이름 또는 이메일에서 검색
-      if (search && search.trim()) {
-        const searchTerm = `%${search.trim()}%`;
+      const searchTerm = toSafeIlikePattern(search);
+      if (searchTerm) {
         query = query.or(`name.ilike.${searchTerm},email.ilike.${searchTerm}`);
       }
 

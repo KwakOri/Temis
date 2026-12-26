@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from './middleware';
-import { supabase } from '../supabase';
+import { supabaseAdminServer } from '../supabase-admin-server';
+import { isAdminEmail } from './session';
 
 /**
  * 관리자 권한 확인
@@ -14,7 +15,7 @@ export async function isAdmin(userId: string | number): Promise<boolean> {
       return false;
     }
 
-    const { data: user, error } = await supabase
+    const { data: user, error } = await supabaseAdminServer
       .from('users')
       .select('email, role')
       .eq('id', numericId)
@@ -29,10 +30,8 @@ export async function isAdmin(userId: string | number): Promise<boolean> {
       return true;
     }
     
-    // 관리자 이메일 목록 (환경 변수 또는 하드코딩)
-    const adminEmails = process.env.ADMIN_EMAILS?.split(',') || ['admin@example.com'];
-    
-    return adminEmails.includes(user.email || '');
+    // 관리자 이메일 목록 (ADMIN_EMAILS 환경 변수, 없으면 해당 없음)
+    return isAdminEmail(user.email);
   } catch (error) {
     console.error('Admin check error:', error);
     return false;
@@ -53,8 +52,8 @@ export async function requireAdminLegacy(request: NextRequest) {
 
     const { user } = authResult;
 
-    // 관리자 권한 확인
-    const adminCheck = await isAdmin(user.userId);
+    // 관리자 권한 확인 (requireAuth가 DB 현재 role을 채우지만, 한 번 더 DB로 확인)
+    const adminCheck = user.role === 'admin' && (await isAdmin(user.userId));
     
     if (!adminCheck) {
       return NextResponse.json(

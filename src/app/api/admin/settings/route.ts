@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { requireAdmin } from '@/lib/auth/middleware';
 
 export async function GET(request: NextRequest) {
   try {
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck instanceof NextResponse) {
+      return adminCheck;
+    }
+
     const url = new URL(request.url);
     const settingKey = url.searchParams.get('key');
 
@@ -57,6 +63,11 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck instanceof NextResponse) {
+      return adminCheck;
+    }
+
     const body = await request.json();
     const { setting_key, setting_value, description, category, is_active } = body;
 

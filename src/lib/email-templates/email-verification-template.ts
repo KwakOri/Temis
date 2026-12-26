@@ -1,4 +1,5 @@
 import { EmailTemplateData } from "./index";
+import { escapeHtml } from "./escape-html";
 
 export function generateEmailVerificationTemplate(
   data: EmailTemplateData
@@ -26,7 +27,7 @@ export function generateEmailVerificationTemplate(
         <!-- Content -->
         <div style="padding: 30px;">
           <div style="font-size: 18px; color: #1e3a8a; margin-bottom: 20px; font-weight: bold;">
-            안녕하세요 ${name}님! 👋
+            안녕하세요 ${escapeHtml(name)}님! 👋
           </div>
           
           <div style="font-size: 16px; color: #555; margin-bottom: 30px; line-height: 1.6;">

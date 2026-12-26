@@ -1,13 +1,14 @@
-import { getCurrentUserId } from "@/lib/auth/jwt";
+import { requireAuth } from "@/lib/auth/middleware";
 import { teamScheduleService } from "@/services/server/teamScheduleService";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   try {
-    const userId = await getCurrentUserId();
-    if (!userId) {
-      return NextResponse.json({ error: "인증이 필요합니다." }, { status: 401 });
+    const authResult = await requireAuth(request);
+    if (authResult instanceof NextResponse) {
+      return authResult;
     }
+    const { user } = authResult;
 
     const { searchParams } = new URL(request.url);
     const teamId = searchParams.get('team_id');
@@ -20,12 +21,23 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // 팀 멤버(또는 관리자)만 조회 가능
+    if (
+      user.role !== "admin" &&
+      !(await teamScheduleService.isTeamMember(teamId, Number(user.userId)))
+    ) {
+      return NextResponse.json(
+        { error: "해당 팀의 시간표를 볼 권한이 없습니다." },
+        { status: 403 }
+      );
+    }
+
     const schedules = await teamScheduleService.getTeamSchedules(teamId, weekStartDate);
     return NextResponse.json(schedules);
   } catch (error) {
     console.error("Error fetching team schedules:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "팀 시간표를 가져오는데 실패했습니다." },
+      { error: "팀 시간표를 가져오는데 실패했습니다." },
       { status: 500 }
     );
   }

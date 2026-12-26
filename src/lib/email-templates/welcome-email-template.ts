@@ -1,4 +1,5 @@
 import { EmailTemplateData } from "./index";
+import { escapeHtml } from "./escape-html";
 
 export function generateWelcomeEmailTemplate(data: EmailTemplateData): string {
   const { name = "사용자", baseUrl } = data;
@@ -28,7 +29,7 @@ export function generateWelcomeEmailTemplate(data: EmailTemplateData): string {
           </div>
           
           <div style="font-size: 16px; color: #555; margin-bottom: 30px; line-height: 1.6;">
-            안녕하세요 <strong>${name}</strong>님,<br><br>
+            안녕하세요 <strong>${escapeHtml(name)}</strong>님,<br><br>
             Temis 회원가입이 성공적으로 완료되었습니다. 이제 모든 기능을 사용하실 수 있습니다.
           </div>
           

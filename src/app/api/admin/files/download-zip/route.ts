@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { downloadFileFromR2 } from "@/lib/r2";
-import jwt from "jsonwebtoken";
+import { verifySessionToken } from "@/lib/auth/session";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import JSZip from "jszip";
@@ -8,14 +8,6 @@ import { Tables } from "@/types/supabase";
 
 type FileRecord = Tables<'files'>;
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
-
-interface JWTPayload {
-  userId: string;
-  email: string;
-  name: string;
-  role?: string;
-}
 
 export async function POST(request: Request) {
   try {
@@ -29,7 +21,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET) as JWTPayload;
+    // 세션 검증 (DB 사용자 존재·token_version, role은 DB 현재 값)
+    const decoded = await verifySessionToken(token);
+    if (!decoded) {
+      return NextResponse.json({ error: "유효하지 않은 인증 토큰입니다." }, { status: 401 });
+    }
     
     // 관리자 권한 확인
     if (decoded.role !== 'admin') {
