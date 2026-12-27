@@ -444,29 +444,6 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                   </div>
                 </div>
               </div>
-              <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
-                <div className="flex items-start">
-                  <div className="flex-shrink-0">
-                    <AlertTriangle className="h-5 w-5 text-yellow-400" />
-                  </div>
-                  <div className="ml-3">
-                    <h4 className="text-sm font-medium text-yellow-800">
-                      중요 안내
-                    </h4>
-                    <p className="text-sm text-yellow-700 mt-1">
-                      입금자명과 위에 입력한 정보가 일치하지 않으면 결제 확인이
-                      어렵습니다.
-                    </p>
-                    <p className="text-sm text-yellow-700 mt-1">
-                      <strong>계좌로 구매 금액을 이체한 후</strong>에 구매 신청
-                      버튼을 눌러주세요
-                    </p>
-                    <p className="text-sm text-yellow-700 mt-1">
-                      문의사항은 @TEMISforyou 테미스 공식 트위터로 부탁드립니다
-                    </p>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div className="flex flex-col gap-4">
@@ -524,6 +501,29 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                   />
                 </div>
               </form>
+            </div>
+          </div>
+          <div className="mt-4 md:mt-6 bg-yellow-50 border border-yellow-200 rounded p-3">
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <AlertTriangle className="h-5 w-5 text-yellow-400" />
+              </div>
+              <div className="ml-3">
+                <h4 className="text-sm font-medium text-yellow-800">
+                  중요 안내
+                </h4>
+                <p className="text-sm text-yellow-700 mt-1">
+                  입금자명과 위에 입력한 정보가 일치하지 않으면 결제 확인이
+                  어렵습니다.
+                </p>
+                <p className="text-sm text-yellow-700 mt-1">
+                  <strong>계좌로 구매 금액을 이체한 후</strong>에 구매 신청
+                  버튼을 눌러주세요
+                </p>
+                <p className="text-sm text-yellow-700 mt-1">
+                  문의사항은 @TEMISforyou 테미스 공식 트위터로 부탁드립니다
+                </p>
+              </div>
             </div>
           </div>
           <div className="flex gap-3 mt-6 md:grid md:grid-cols-2 md:gap-6">
