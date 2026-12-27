@@ -444,9 +444,6 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className="flex flex-col gap-4">
               <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
                 <div className="flex items-start">
                   <div className="flex-shrink-0">
@@ -470,7 +467,9 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                   </div>
                 </div>
               </div>
+            </div>
 
+            <div className="flex flex-col gap-4">
               {/* 사용자 정보 표시 */}
               <div className="p-3 border border-tertiary rounded">
                 <h4 className="font-medium mb-2 text-dark-gray">구매자 정보</h4>
