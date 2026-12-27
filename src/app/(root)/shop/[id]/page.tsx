@@ -324,7 +324,7 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
         </div>
 
         <div className="overflow-y-auto p-6 pt-4 flex-1">
-          <div className="grid gap-4 md:grid-cols-2 md:gap-6">
+          <div className="grid gap-4 md:grid-cols-2 md:gap-x-6">
             <div className="flex flex-col gap-4">
               {/* 플랜 선택 */}
               {!singlePlan && (
@@ -496,14 +496,14 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                         message: e.target.value,
                       }))
                     }
-                    className="w-full border border-tertiary bg-timetable-input-bg rounded px-3 py-2 h-20 resize-none text-dark-gray focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                    className="block w-full border border-tertiary bg-timetable-input-bg rounded px-3 py-2 h-20 resize-none text-dark-gray focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                     placeholder="추가 요청사항이 있으시면 적어주세요"
                   />
                 </div>
               </form>
             </div>
           </div>
-          <div className="mt-4 md:mt-6 bg-yellow-50 border border-yellow-200 rounded p-3">
+          <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded p-3">
             <div className="flex items-start">
               <div className="flex-shrink-0">
                 <AlertTriangle className="h-5 w-5 text-yellow-400" />
@@ -526,7 +526,7 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
               </div>
             </div>
           </div>
-          <div className="flex gap-3 mt-6 md:grid md:grid-cols-2 md:gap-6">
+          <div className="flex gap-3 mt-4 md:grid md:grid-cols-2 md:gap-6">
             <button
               type="button"
               onClick={onClose}
