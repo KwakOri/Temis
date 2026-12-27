@@ -261,8 +261,11 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
       template.templates.template_engine,
       template.templates.template_kind,
     ) ?? "timetable";
+  const plans = template.template_plans ?? [];
+  // 플랜이 하나뿐이면 플랜 선택·플랜 기능 칸을 숨기고 작품 칸에만 금액을 보인다
+  const singlePlan = plans.length === 1 ? plans[0] : null;
   const [formData, setFormData] = useState({
-    plan: "pro" as "lite" | "pro",
+    plan: (singlePlan?.plan ?? "pro") as "lite" | "pro",
     depositorName: "",
     message: "",
   });
@@ -309,7 +312,7 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
-      <div className="bg-timetable-form-bg rounded-lg max-w-md w-full my-8 max-h-[90vh] flex flex-col">
+      <div className="bg-timetable-form-bg rounded-lg max-w-md md:max-w-3xl w-full my-8 max-h-[90vh] flex flex-col">
         <div className="flex justify-between items-center p-6 pb-4 border-b border-tertiary flex-shrink-0">
           <h2 className="text-xl font-bold text-dark-gray">구매 신청</h2>
           <button
@@ -321,198 +324,224 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
         </div>
 
         <div className="overflow-y-auto p-6 pt-4 flex-1">
-          <div className="flex flex-col gap-4">
-            {/* 플랜 선택 */}
-            <div className="mb-4">
-              <label className="block text-sm font-medium mb-2 text-dark-gray">
-                플랜 선택 *
-              </label>
-              <div className="flex gap-3">
-                {template.template_plans?.find((p) => p.plan === "lite") && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFormData((prev) => ({ ...prev, plan: "lite" }))
-                    }
-                    className={`flex-1 p-4 rounded-lg border-2 transition-all ${
-                      formData.plan === "lite"
-                        ? "border-dark-gray bg-tertiary"
-                        : "border-tertiary hover:border-dark-gray/30"
-                    }`}
-                  >
-                    <div className="text-xs text-dark-gray/70 mb-1">LITE</div>
-                    <PlanPrice
-                      plan={template.template_plans.find(
-                        (p) => p.plan === "lite",
-                      )!}
-                      priceClassName="text-lg font-bold text-dark-gray"
-                    />
-                  </button>
-                )}
-                {template.template_plans?.find((p) => p.plan === "pro") && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFormData((prev) => ({ ...prev, plan: "pro" }))
-                    }
-                    className={`flex-1 p-4 rounded-lg border-2 transition-all ${
-                      formData.plan === "pro"
-                        ? "border-secondary bg-secondary/20"
-                        : "border-tertiary hover:border-secondary/30"
-                    }`}
-                  >
-                    <div className="text-xs text-secondary mb-1">PRO</div>
-                    <PlanPrice
-                      plan={template.template_plans.find(
-                        (p) => p.plan === "pro",
-                      )!}
-                      priceClassName="text-lg font-bold text-primary"
-                    />
-                  </button>
-                )}
-              </div>
+          <div className="grid gap-4 md:grid-cols-2 md:gap-x-6">
+            <div className="flex flex-col gap-4">
+              {/* 플랜 선택 */}
+              {!singlePlan && (
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-dark-gray">
+                    플랜 선택 *
+                  </label>
+                  <div className="flex gap-3">
+                    {template.template_plans?.find(
+                      (p) => p.plan === "lite",
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, plan: "lite" }))
+                        }
+                        className={`flex-1 p-4 rounded-lg border-2 text-left transition-all ${
+                          formData.plan === "lite"
+                            ? "border-dark-gray bg-tertiary"
+                            : "border-tertiary hover:border-dark-gray/30"
+                        }`}
+                      >
+                        <div className="text-xs text-dark-gray/70 mb-1">
+                          LITE
+                        </div>
+                        <PlanPrice
+                          plan={template.template_plans.find(
+                            (p) => p.plan === "lite",
+                          )!}
+                          priceClassName="text-lg font-bold text-dark-gray"
+                        />
+                      </button>
+                    )}
+                    {template.template_plans?.find((p) => p.plan === "pro") && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, plan: "pro" }))
+                        }
+                        className={`flex-1 p-4 rounded-lg border-2 text-left transition-all ${
+                          formData.plan === "pro"
+                            ? "border-secondary bg-secondary/20"
+                            : "border-tertiary hover:border-secondary/30"
+                        }`}
+                      >
+                        <div className="text-xs text-secondary mb-1">PRO</div>
+                        <PlanPrice
+                          plan={template.template_plans.find(
+                            (p) => p.plan === "pro",
+                          )!}
+                          priceClassName="text-lg font-bold text-primary"
+                        />
+                      </button>
+                    )}
+                  </div>
 
-              {/* 선택된 플랜의 기능 표시 */}
-              {selectedPlan && templateKind === "timetable" && (
-                <div className="mt-3 p-3 rounded-lg border border-tertiary">
-                  <h4 className="text-sm font-semibold text-dark-gray mb-2">
-                    {formData.plan.toUpperCase()} 플랜 기능
-                  </h4>
-                  <ul className="list-disc list-inside text-dark-gray/70 space-y-1 text-sm">
-                    {selectedPlan.is_artist && <li>아티스트 이미지 지원</li>}
-                    {selectedPlan.is_memo && <li>메모 기능</li>}
-                    {selectedPlan.is_multi_schedule && <li>다중 일정 지원</li>}
-                    {selectedPlan.is_guerrilla && <li>게릴라 일정 지원</li>}
-                    {selectedPlan.is_offline_memo && <li>오프라인 메모</li>}
-                  </ul>
+                  {/* 선택된 플랜의 기능 표시 */}
+                  {selectedPlan && templateKind === "timetable" && (
+                    <div className="mt-3 p-3 rounded-lg border border-tertiary">
+                      <h4 className="text-sm font-semibold text-dark-gray mb-2">
+                        {formData.plan.toUpperCase()} 플랜 기능
+                      </h4>
+                      <ul className="list-disc list-inside text-dark-gray/70 space-y-1 text-sm">
+                        {selectedPlan.is_artist && (
+                          <li>아티스트 이미지 지원</li>
+                        )}
+                        {selectedPlan.is_memo && <li>메모 기능</li>}
+                        {selectedPlan.is_multi_schedule && (
+                          <li>다중 일정 지원</li>
+                        )}
+                        {selectedPlan.is_guerrilla && <li>게릴라 일정 지원</li>}
+                        {selectedPlan.is_offline_memo && <li>오프라인 메모</li>}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
 
-            <div className=" p-3 border border-tertiary rounded">
-              <p className="font-medium text-dark-gray">
-                {template.templates.name}
-              </p>
-              <p className="text-sm text-dark-gray/70">
-                {template.templates.description}
-              </p>
-              <p className="text-lg font-bold text-primary mt-2">
-                ₩{selectedPrice.toLocaleString()}
-              </p>
-            </div>
-            <div className="bg-primary/10 border border-primary/30 p-3 rounded">
-              <div className="flex items-start">
-                <div className="flex-shrink-0">
-                  <CreditCard className="h-5 w-5 text-primary" />
-                </div>
-                <div className="ml-3">
-                  <h4 className="text-sm font-medium text-primary">
-                    송금 계좌 정보
-                  </h4>
-                  <div className="text-sm text-dark-gray mt-1 space-y-1">
-                    <p>• 은행: 토스뱅크</p>
-                    <p>• 계좌번호: 1000-7564-4995</p>
-                    <p>• 예금주: 이세영</p>
-                    <p>
-                      • <strong>입금 확인 후 1-2일 이내</strong>에 템플릿 권한이
-                      부여됩니다
+              <div className=" p-3 border border-tertiary rounded">
+                <p className="font-medium text-dark-gray">
+                  {template.templates.name}
+                </p>
+                <p className="text-sm text-dark-gray/70">
+                  {template.templates.description}
+                </p>
+                <div className="mt-2">
+                  {selectedPlan ? (
+                    <PlanPrice
+                      plan={selectedPlan}
+                      priceClassName="text-lg font-bold text-primary"
+                    />
+                  ) : (
+                    <p className="text-lg font-bold text-primary">
+                      ₩{selectedPrice.toLocaleString()}
                     </p>
+                  )}
+                </div>
+              </div>
+              <div className="bg-primary/10 border border-primary/30 p-3 rounded">
+                <div className="flex items-start">
+                  <div className="flex-shrink-0">
+                    <CreditCard className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="ml-3">
+                    <h4 className="text-sm font-medium text-primary">
+                      송금 계좌 정보
+                    </h4>
+                    <div className="text-sm text-dark-gray mt-1 space-y-1">
+                      <p>• 은행: 토스뱅크</p>
+                      <p>• 계좌번호: 1000-7564-4995</p>
+                      <p>• 예금주: 이세영</p>
+                      <p>
+                        • <strong>입금 확인 후 1-2일 이내</strong>에 템플릿
+                        권한이 부여됩니다
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
-              <div className="flex items-start">
-                <div className="flex-shrink-0">
-                  <AlertTriangle className="h-5 w-5 text-yellow-400" />
-                </div>
-                <div className="ml-3">
-                  <h4 className="text-sm font-medium text-yellow-800">
-                    중요 안내
-                  </h4>
-                  <p className="text-sm text-yellow-700 mt-1">
-                    입금자명과 위에 입력한 정보가 일치하지 않으면 결제 확인이
-                    어렵습니다.
+            <div className="flex flex-col gap-4">
+              {/* 사용자 정보 표시 */}
+              <div className="p-3 border border-tertiary rounded">
+                <h4 className="font-medium mb-2 text-dark-gray">구매자 정보</h4>
+                <div className="text-sm text-dark-gray/70 space-y-1">
+                  <p>
+                    <span className="font-medium">이름:</span> {user?.name}
                   </p>
-                  <p className="text-sm text-yellow-700 mt-1">
-                    <strong>계좌로 구매 금액을 이체한 후</strong>에 구매 신청
-                    버튼을 눌러주세요
-                  </p>
-                  <p className="text-sm text-yellow-700 mt-1">
-                    문의사항은 @TEMISforyou 테미스 공식 트위터로 부탁드립니다
+                  <p>
+                    <span className="font-medium">이메일:</span> {user?.email}
                   </p>
                 </div>
               </div>
+
+              <form
+                id="purchase-form"
+                onSubmit={handleSubmit}
+                className="space-y-4"
+              >
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-dark-gray">
+                    입금자명 *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.depositorName}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        depositorName: e.target.value,
+                      }))
+                    }
+                    placeholder="계좌 이체 시 사용할 입금자명을 입력하세요"
+                    className="w-full border border-tertiary bg-timetable-input-bg rounded px-3 py-2 text-dark-gray focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-dark-gray">
+                    요청사항
+                  </label>
+                  <textarea
+                    value={formData.message}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        message: e.target.value,
+                      }))
+                    }
+                    className="block w-full border border-tertiary bg-timetable-input-bg rounded px-3 py-2 h-20 resize-none text-dark-gray focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                    placeholder="추가 요청사항이 있으시면 적어주세요"
+                  />
+                </div>
+              </form>
             </div>
-
-            {/* 사용자 정보 표시 */}
-            <div className="mb-4 p-3 border border-tertiary rounded">
-              <h4 className="font-medium mb-2 text-dark-gray">구매자 정보</h4>
-              <div className="text-sm text-dark-gray/70 space-y-1">
-                <p>
-                  <span className="font-medium">이름:</span> {user?.name}
+          </div>
+          <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded p-3">
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <AlertTriangle className="h-5 w-5 text-yellow-400" />
+              </div>
+              <div className="ml-3">
+                <h4 className="text-sm font-medium text-yellow-800">
+                  중요 안내
+                </h4>
+                <p className="text-sm text-yellow-700 mt-1">
+                  입금자명과 위에 입력한 정보가 일치하지 않으면 결제 확인이
+                  어렵습니다.
                 </p>
-                <p>
-                  <span className="font-medium">이메일:</span> {user?.email}
+                <p className="text-sm text-yellow-700 mt-1">
+                  <strong>계좌로 구매 금액을 이체한 후</strong>에 구매 신청
+                  버튼을 눌러주세요
+                </p>
+                <p className="text-sm text-yellow-700 mt-1">
+                  문의사항은 @TEMISforyou 테미스 공식 트위터로 부탁드립니다
                 </p>
               </div>
             </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1 text-dark-gray">
-                  입금자명 *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.depositorName}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      depositorName: e.target.value,
-                    }))
-                  }
-                  placeholder="계좌 이체 시 사용할 입금자명을 입력하세요"
-                  className="w-full border border-tertiary bg-timetable-input-bg rounded px-3 py-2 text-dark-gray focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1 text-dark-gray">
-                  요청사항
-                </label>
-                <textarea
-                  value={formData.message}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      message: e.target.value,
-                    }))
-                  }
-                  className="w-full border border-tertiary bg-timetable-input-bg rounded px-3 py-2 h-20 resize-none text-dark-gray focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                  placeholder="추가 요청사항이 있으시면 적어주세요"
-                />
-              </div>
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex-1 border border-tertiary py-2 rounded hover:bg-tertiary text-dark-gray"
-                >
-                  취소
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="flex-1 bg-primary text-white py-2 rounded hover:bg-primary/90 disabled:opacity-50"
-                >
-                  {submitting ? "신청 중..." : "구매 신청"}
-                </button>
-              </div>
-            </form>
+          </div>
+          <div className="flex gap-3 mt-4 md:grid md:grid-cols-2 md:gap-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 border border-tertiary py-2 rounded hover:bg-tertiary text-dark-gray"
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              form="purchase-form"
+              disabled={submitting}
+              className="flex-1 bg-primary text-white py-2 rounded hover:bg-primary/90 disabled:opacity-50"
+            >
+              {submitting ? "신청 중..." : "구매 신청"}
+            </button>
           </div>
         </div>
       </div>
