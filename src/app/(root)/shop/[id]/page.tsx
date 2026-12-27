@@ -261,8 +261,11 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
       template.templates.template_engine,
       template.templates.template_kind,
     ) ?? "timetable";
+  const plans = template.template_plans ?? [];
+  // 플랜이 하나뿐이면 플랜 선택·플랜 기능 칸을 숨기고 작품 칸에만 금액을 보인다
+  const singlePlan = plans.length === 1 ? plans[0] : null;
   const [formData, setFormData] = useState({
-    plan: "pro" as "lite" | "pro",
+    plan: (singlePlan?.plan ?? "pro") as "lite" | "pro",
     depositorName: "",
     message: "",
   });
@@ -324,73 +327,81 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
           <div className="grid gap-4 md:grid-cols-2 md:gap-6">
             <div className="flex flex-col gap-4">
               {/* 플랜 선택 */}
-              <div>
-                <label className="block text-sm font-medium mb-2 text-dark-gray">
-                  플랜 선택 *
-                </label>
-                <div className="flex gap-3">
-                  {template.template_plans?.find((p) => p.plan === "lite") && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({ ...prev, plan: "lite" }))
-                      }
-                      className={`flex-1 p-4 rounded-lg border-2 text-left transition-all ${
-                        formData.plan === "lite"
-                          ? "border-dark-gray bg-tertiary"
-                          : "border-tertiary hover:border-dark-gray/30"
-                      }`}
-                    >
-                      <div className="text-xs text-dark-gray/70 mb-1">LITE</div>
-                      <PlanPrice
-                        plan={template.template_plans.find(
-                          (p) => p.plan === "lite",
-                        )!}
-                        priceClassName="text-lg font-bold text-dark-gray"
-                      />
-                    </button>
-                  )}
-                  {template.template_plans?.find((p) => p.plan === "pro") && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({ ...prev, plan: "pro" }))
-                      }
-                      className={`flex-1 p-4 rounded-lg border-2 text-left transition-all ${
-                        formData.plan === "pro"
-                          ? "border-secondary bg-secondary/20"
-                          : "border-tertiary hover:border-secondary/30"
-                      }`}
-                    >
-                      <div className="text-xs text-secondary mb-1">PRO</div>
-                      <PlanPrice
-                        plan={template.template_plans.find(
-                          (p) => p.plan === "pro",
-                        )!}
-                        priceClassName="text-lg font-bold text-primary"
-                      />
-                    </button>
+              {!singlePlan && (
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-dark-gray">
+                    플랜 선택 *
+                  </label>
+                  <div className="flex gap-3">
+                    {template.template_plans?.find(
+                      (p) => p.plan === "lite",
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, plan: "lite" }))
+                        }
+                        className={`flex-1 p-4 rounded-lg border-2 text-left transition-all ${
+                          formData.plan === "lite"
+                            ? "border-dark-gray bg-tertiary"
+                            : "border-tertiary hover:border-dark-gray/30"
+                        }`}
+                      >
+                        <div className="text-xs text-dark-gray/70 mb-1">
+                          LITE
+                        </div>
+                        <PlanPrice
+                          plan={template.template_plans.find(
+                            (p) => p.plan === "lite",
+                          )!}
+                          priceClassName="text-lg font-bold text-dark-gray"
+                        />
+                      </button>
+                    )}
+                    {template.template_plans?.find((p) => p.plan === "pro") && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, plan: "pro" }))
+                        }
+                        className={`flex-1 p-4 rounded-lg border-2 text-left transition-all ${
+                          formData.plan === "pro"
+                            ? "border-secondary bg-secondary/20"
+                            : "border-tertiary hover:border-secondary/30"
+                        }`}
+                      >
+                        <div className="text-xs text-secondary mb-1">PRO</div>
+                        <PlanPrice
+                          plan={template.template_plans.find(
+                            (p) => p.plan === "pro",
+                          )!}
+                          priceClassName="text-lg font-bold text-primary"
+                        />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* 선택된 플랜의 기능 표시 */}
+                  {selectedPlan && templateKind === "timetable" && (
+                    <div className="mt-3 p-3 rounded-lg border border-tertiary">
+                      <h4 className="text-sm font-semibold text-dark-gray mb-2">
+                        {formData.plan.toUpperCase()} 플랜 기능
+                      </h4>
+                      <ul className="list-disc list-inside text-dark-gray/70 space-y-1 text-sm">
+                        {selectedPlan.is_artist && (
+                          <li>아티스트 이미지 지원</li>
+                        )}
+                        {selectedPlan.is_memo && <li>메모 기능</li>}
+                        {selectedPlan.is_multi_schedule && (
+                          <li>다중 일정 지원</li>
+                        )}
+                        {selectedPlan.is_guerrilla && <li>게릴라 일정 지원</li>}
+                        {selectedPlan.is_offline_memo && <li>오프라인 메모</li>}
+                      </ul>
+                    </div>
                   )}
                 </div>
-
-                {/* 선택된 플랜의 기능 표시 */}
-                {selectedPlan && templateKind === "timetable" && (
-                  <div className="mt-3 p-3 rounded-lg border border-tertiary">
-                    <h4 className="text-sm font-semibold text-dark-gray mb-2">
-                      {formData.plan.toUpperCase()} 플랜 기능
-                    </h4>
-                    <ul className="list-disc list-inside text-dark-gray/70 space-y-1 text-sm">
-                      {selectedPlan.is_artist && <li>아티스트 이미지 지원</li>}
-                      {selectedPlan.is_memo && <li>메모 기능</li>}
-                      {selectedPlan.is_multi_schedule && (
-                        <li>다중 일정 지원</li>
-                      )}
-                      {selectedPlan.is_guerrilla && <li>게릴라 일정 지원</li>}
-                      {selectedPlan.is_offline_memo && <li>오프라인 메모</li>}
-                    </ul>
-                  </div>
-                )}
-              </div>
+              )}
 
               <div className=" p-3 border border-tertiary rounded">
                 <p className="font-medium text-dark-gray">
@@ -399,9 +410,18 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                 <p className="text-sm text-dark-gray/70">
                   {template.templates.description}
                 </p>
-                <p className="text-lg font-bold text-primary mt-2">
-                  ₩{selectedPrice.toLocaleString()}
-                </p>
+                <div className="mt-2">
+                  {selectedPlan ? (
+                    <PlanPrice
+                      plan={selectedPlan}
+                      priceClassName="text-lg font-bold text-primary"
+                    />
+                  ) : (
+                    <p className="text-lg font-bold text-primary">
+                      ₩{selectedPrice.toLocaleString()}
+                    </p>
+                  )}
+                </div>
               </div>
               <div className="bg-primary/10 border border-primary/30 p-3 rounded">
                 <div className="flex items-start">
@@ -464,7 +484,11 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form
+                id="purchase-form"
+                onSubmit={handleSubmit}
+                className="space-y-4"
+              >
                 <div>
                   <label className="block text-sm font-medium mb-1 text-dark-gray">
                     입금자명 *
@@ -500,25 +524,25 @@ function PurchaseModal({ template, onClose, onSubmit }: PurchaseModalProps) {
                     placeholder="추가 요청사항이 있으시면 적어주세요"
                   />
                 </div>
-
-                <div className="flex gap-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="flex-1 border border-tertiary py-2 rounded hover:bg-tertiary text-dark-gray"
-                  >
-                    취소
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="flex-1 bg-primary text-white py-2 rounded hover:bg-primary/90 disabled:opacity-50"
-                  >
-                    {submitting ? "신청 중..." : "구매 신청"}
-                  </button>
-                </div>
               </form>
             </div>
+          </div>
+          <div className="flex gap-3 mt-6 md:grid md:grid-cols-2 md:gap-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 border border-tertiary py-2 rounded hover:bg-tertiary text-dark-gray"
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              form="purchase-form"
+              disabled={submitting}
+              className="flex-1 bg-primary text-white py-2 rounded hover:bg-primary/90 disabled:opacity-50"
+            >
+              {submitting ? "신청 중..." : "구매 신청"}
+            </button>
           </div>
         </div>
       </div>
