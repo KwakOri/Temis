@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "check:studio:monthly-grid": "node --import tsx scripts/check-studio-monthly-grid.ts",
     "check:studio:team-v8": "node --import tsx scripts/check-studio-team-v8.tsx",
     "check:studio:runtime-icon-picker": "node --import tsx scripts/check-studio-runtime-icon-picker.tsx",
     "check:studio:team-v8:browser": "node scripts/check-studio-team-v8-browser.mjs",
